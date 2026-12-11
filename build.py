@@ -18,6 +18,9 @@ def build():
     def avg(i):
         g = (miz.get(i) or {}).get('game') or {}
         return g.get('avg')
+    def nv(i):
+        """Prix moyen signalé « non vérifié » par MizanBot (très éloigné du prix habituel)."""
+        return ((miz.get(i) or {}).get('game') or {}).get('unverified') == 'outlier'
     def cur(i):
         """Prix actuel le plus bas par unité vu par MizanBot (< 48 h), pour repérer les ressources rachetées puis remises en vente plus cher."""
         a = miz.get(i)
@@ -29,19 +32,20 @@ def build():
         if i in memo: return memo[i]
         r = rec.get(i)
         if not r or depth > 4: return None
-        tot, ok, lines, warn = 0, True, [], False
+        tot, ok, lines, warn, unv = 0, True, [], False, False
         for g, q in r['ing']:
             g = str(g); p = avg(g); src = 'Prix moyen'
             # trophée mineur dans une recette : le moins cher entre l'acheter et le crafter
             if g in rec and str(rec[g]['type']) == '151':
                 c = craft(g, depth + 1)
-                if c and c['cost'] is not None and (p is None or c['cost'] < p): p, src = c['cost'], 'Craft du trophée'; warn = warn or c['warn']
+                if c and c['cost'] is not None and (p is None or c['cost'] < p): p, src = c['cost'], 'Craft du trophée'; warn = warn or c['warn']; unv = unv or c['unv']
             cu = cur(g) if src == 'Prix moyen' else None
             spike = bool(p and cu and cu > SPIKE * p); warn = warn or spike
+            gnv = src == 'Prix moyen' and nv(g); unv = unv or gnv
             if p is None: ok = False
             else: tot += p * q
-            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None})
-        memo[i] = {'cost': round(tot) if ok else None, 'lines': lines, 'warn': warn}
+            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None, 'nv': gnv})
+        memo[i] = {'cost': round(tot) if ok else None, 'lines': lines, 'warn': warn, 'unv': unv}
         return memo[i]
     out = []
     for i, r in rec.items():
@@ -54,7 +58,7 @@ def build():
                     'sc': round(m / math.sqrt(cost), 1) if m is not None and cost else None,
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
-                    'w': bool(c and c['warn']), 'ing': c['lines'] if c else []})
+                    'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
     return {'generated_at': now, 'server': 'Draconiros', 'items': out}
 
 def write():

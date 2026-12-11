@@ -103,6 +103,7 @@ tr.det td{background:#10151d;padding:4px 10px 16px}
 .ing div{padding:4px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.ing .h{color:var(--mut);font-size:12px;border:0}
 .ing .r{justify-content:flex-end;text-align:right}.ing .ic{width:24px;height:24px}
 .warn{color:var(--mid)}.src.warn{color:var(--mid)}.wn{color:var(--mid);cursor:help}
+.nv{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#f0566b22;border:1px solid var(--bad);color:var(--bad);font:700 11px/1 Inter,sans-serif;cursor:help;vertical-align:1px}
 .more{display:block;margin:18px auto 0;background:var(--pan2);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 22px;cursor:pointer}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 .scroll{overflow-x:auto}
@@ -198,14 +199,15 @@ function head(){
   const fav=VIEW==='favoris';
   $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Calculateur</th>':''}</tr>`;
 }
+const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
 function row(x){
   const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?11:10;
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
-   <td class="num">${x.w?'<span class="wn" title="Une ressource est actuellement bien plus chère que son prix moyen">⚠</span> ':''}${fmt(x.cost)}</td>
-   <td class="num">${fmt(x.sale)}</td>
+   <td class="num">${x.w?'<span class="wn" title="Une ressource est actuellement bien plus chère que son prix moyen">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
+   <td class="num">${x.nv?NV+' ':''}${fmt(x.sale)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
    <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
@@ -214,7 +216,7 @@ function row(x){
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
-  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">actuellement ${fmt(g.cu)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${g.nv?NV+' ':''}${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">actuellement ${fmt(g.cu)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
