@@ -43,7 +43,7 @@ def refresh(full=False):
         sources.history_append()
         if full or not os.path.exists(sources.P("recipes.json")): sources.dofusdb(prog)
         if full or not os.path.exists(sources.P("icons.json")): sources.icons(prog)
-        if full or not os.path.exists(sources.P("huz.json")) or time.time() - os.path.getmtime(sources.P("huz.json")) > 86400: sources.huzounet(prog)
+        sources.huzounet(prog)
         prog("Calcul des marges", 1); build.write(); state["done_at"] = time.time()
     except Exception as e:
         state["error"] = f"{type(e).__name__}: {e}"; traceback.print_exc()
