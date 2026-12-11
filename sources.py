@@ -80,3 +80,32 @@ def icons(prog):
             prog(f"DofusDB : images {k+1}/{len(chunks)}", (k + 1) / len(chunks))
             for it in data: out[str(it["id"])] = it.get("iconId")
     save("icons.json", out)
+
+def history_seed(server, prog):
+    """Historique 30 jours du prix moyen du jeu pour chaque ressource utilisée dans une recette (une seule fois)."""
+    rec = json.load(open(P("recipes.json"), encoding="utf-8"))
+    ids = sorted({str(i) for r in rec.values() for i, q in r["ing"]})
+    hist, n = {}, 0
+    def one(i):
+        try: return i, get_json(f"https://hdv.mizanbot.net/api/v1/market/items/{i}/history?server={server}&days=30", tries=2)["data"]["points"]
+        except Exception: return i, []
+    with ThreadPoolExecutor(4) as ex:
+        for i, pts in ex.map(one, ids):
+            n += 1
+            if n % 25 == 0: prog(f"Historique des prix (première fois) : {n}/{len(ids)}", n / len(ids))
+            h = {datetime.datetime.fromtimestamp(p["day"], datetime.timezone.utc).strftime("%Y-%m-%d"): p["game_avg"] for p in pts if p.get("game_avg")}
+            if h: hist[i] = h
+    save("hist.json", hist)
+
+def history_append():
+    """Ajoute le prix moyen du jour de chaque objet à l'historique (garde 45 jours)."""
+    f = P("hist.json")
+    if not os.path.exists(f): return
+    hist = json.load(open(f, encoding="utf-8")); rows = json.load(open(P("miz.json"), encoding="utf-8"))["rows"]
+    day = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    cut = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=45)).strftime("%Y-%m-%d")
+    for a in rows:
+        g = (a.get("game") or {}).get("avg")
+        if g and str(a["gid"]) in hist: hist[str(a["gid"])][day] = g
+    for i in hist: hist[i] = {d: v for d, v in hist[i].items() if d >= cut}
+    save("hist.json", hist)

@@ -1,4 +1,4 @@
-"""Atelier Draconiros — lance le site en local : python server.py  (puis http://localhost:8765)"""
+"""Le Labo d'Otomaï — lance le site en local : python server.py  (puis http://localhost:8765)"""
 import json, os, threading, time, webbrowser, http.server, socketserver, traceback, base64, hmac
 import sources, build
 try:
@@ -38,6 +38,8 @@ def refresh(full=False):
     try:
         state.update(running=True, error=None)
         sources.mizanbot(SERVER, prog)
+        if not os.path.exists(sources.P("hist.json")): sources.history_seed(SERVER, prog)
+        sources.history_append()
         if full or not os.path.exists(sources.P("recipes.json")): sources.dofusdb(prog)
         if full or not os.path.exists(sources.P("icons.json")): sources.icons(prog)
         if full or not os.path.exists(sources.P("huz.json")) or time.time() - os.path.getmtime(sources.P("huz.json")) > 86400: sources.huzounet(prog)
@@ -52,7 +54,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if not AUTH[1]: return True
         want = "Basic " + base64.b64encode(f"{AUTH[0]}:{AUTH[1]}".encode()).decode()
         if hmac.compare_digest(s.headers.get("Authorization", ""), want): return True
-        s.send_response(401); s.send_header("WWW-Authenticate", 'Basic realm="Atelier Draconiros"'); s.send_header("Content-Length", "0"); s.end_headers()
+        s.send_response(401); s.send_header("WWW-Authenticate", 'Basic realm="Labo Otomai"'); s.send_header("Content-Length", "0"); s.end_headers()
         return False
     def send_json(s, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False).encode(); s.send_response(code)
@@ -68,6 +70,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         elif s.path.startswith("/api/status"): s.send_json(state)
         elif s.path.startswith("/api/favs"):
             f = sources.P("favoris.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {})
+        elif s.path.startswith("/api/crafts"):
+            f = sources.P("crafts.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])
         else: super().do_GET()
     def do_POST(s):
         if not s.authed(): return
@@ -106,6 +110,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
             if not state["running"]: threading.Thread(target=build.write, daemon=True).start()
             s.send_json({"ok": True, "at": e["at"]})
+        elif s.path.startswith("/api/crafts"):
+            n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"[]")
+            if not isinstance(obj, list): return s.send_json({"error": "Format invalide"}, 400)
+            json.dump(obj, open(sources.P("crafts.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
         elif s.path.startswith("/api/favs"):
             n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"{}")
             json.dump(obj, open(sources.P("favoris.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
@@ -114,6 +122,6 @@ if __name__ == "__main__":
     if not os.path.exists(sources.P("data.json")): threading.Thread(target=refresh, daemon=True).start()
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer((HOST, PORT), H) as srv:
-        print(f"Atelier Draconiros : http://{HOST}:{PORT}  (Ctrl+C pour arrêter)", flush=True)
+        print(f"Le Labo d'Otomaï : http://{HOST}:{PORT}  (Ctrl+C pour arrêter)", flush=True)
         if not HEADLESS: threading.Timer(1, lambda: webbrowser.open(f"http://localhost:{PORT}")).start()
         srv.serve_forever()

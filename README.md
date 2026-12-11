@@ -1,4 +1,4 @@
-# Atelier Draconiros
+# Le Labo d'Otomaï
 
 Rentabilité des crafts Dofus 3 sur Draconiros : coût de craft et marge au prix moyen du jeu (MizanBot), recettes et images (DofusDB), popularité (Huzounet), favoris et calculateur de ressources.
 

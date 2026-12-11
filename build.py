@@ -1,6 +1,6 @@
 """Calcul des coûts de craft, marges et scores à partir des prix moyens MizanBot.
 Les relevés vidéo (prix mini, ventes sur 30 jours) sont lus dans data/releves.json : {"id": {"min": 40000, "v30": 45, "at": 1797019200}}."""
-import json, math, os
+import json, math, os, datetime, statistics
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 def L(n, default=None):
     p = os.path.join(D, n)
@@ -13,7 +13,8 @@ def build():
     M = L('miz.json'); now = M['generated_at']
     miz = {str(a['gid']): a for a in M['rows']}
     rec = L('recipes.json'); names = L('names.json'); huz = L('huz.json', {}); cats = L('cats.json', {})
-    icons = L('icons.json', {}); rel = L('releves.json', {})
+    icons = L('icons.json', {}); rel = L('releves.json', {}); hist = L('hist.json', {})
+    old = (datetime.datetime.fromtimestamp(now, datetime.timezone.utc) - datetime.timedelta(days=7)).strftime('%Y-%m-%d')
     name = lambda i: (miz.get(i) or {}).get('name') or (names.get(i) or {}).get('name') or f'#{i}'
     def avg(i):
         g = (miz.get(i) or {}).get('game') or {}
@@ -27,12 +28,16 @@ def build():
         if not a or not a.get('price_at') or now - a['price_at'] > FRESH: return None
         c = [v / n for v, n in ((a['x1'], 1), (a['x10'], 10), (a['x100'], 100), (a['x1000'], 1000)) if v]
         return min(c) if c else None
+    def usual(i):
+        """Prix moyen habituel : médiane des prix moyens d'il y a plus de 7 jours (avant une éventuelle manipulation)."""
+        v = [p for d, p in (hist.get(i) or {}).items() if d < old]
+        return statistics.median(v) if len(v) >= 5 else None
     memo = {}
     def craft(i, depth=0):
         if i in memo: return memo[i]
         r = rec.get(i)
         if not r or depth > 4: return None
-        tot, ok, lines, warn, unv = 0, True, [], False, False
+        tot, ok, lines, warn, unv, impact = 0, True, [], False, False, 0
         for g, q in r['ing']:
             g = str(g); p = avg(g); src = 'Prix moyen'
             # trophée mineur dans une recette : le moins cher entre l'acheter et le crafter
@@ -40,11 +45,17 @@ def build():
                 c = craft(g, depth + 1)
                 if c and c['cost'] is not None and (p is None or c['cost'] < p): p, src = c['cost'], 'Craft du trophée'; warn = warn or c['warn']; unv = unv or c['unv']
             cu = cur(g) if src == 'Prix moyen' else None
-            spike = bool(p and cu and cu > SPIKE * p); warn = warn or spike
+            spike = bool(p and cu and cu > SPIKE * p)
+            us = usual(g) if src == 'Prix moyen' else None
+            surge = bool(p and us and p > SPIKE * us)
+            if spike: impact += (cu - p) * q
+            if surge: impact += (p - us) * q
             gnv = src == 'Prix moyen' and nv(g); unv = unv or gnv
             if p is None: ok = False
             else: tot += p * q
-            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None, 'nv': gnv})
+            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None, 'hb': round(us) if surge else None, 'nv': gnv})
+        # alerte seulement si l'écart pèse au moins 10 % du coût du craft
+        warn = warn or (tot > 0 and impact >= 0.1 * tot)
         memo[i] = {'cost': round(tot) if ok else None, 'lines': lines, 'warn': warn, 'unv': unv}
         return memo[i]
     out = []

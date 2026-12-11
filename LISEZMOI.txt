@@ -1,4 +1,4 @@
-ATELIER DRACONIROS
+LE LABO D'OTOMAÏ
 ==================
 1. Installe Python 3 si ce n'est pas déjà fait (https://www.python.org/downloads/ — sous Windows, coche "Add Python to PATH").
 2. Double-clique sur "Lancer (Windows).bat" (ou "Lancer (Mac).command" sur Mac).

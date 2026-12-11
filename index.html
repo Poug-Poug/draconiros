@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atelier Draconiros</title>
-<meta name="claude:search" content="Outil de rentabilité de craft pour Dofus 3 sur le serveur Draconiros. On choisit un métier et une tranche de niveau, et l'outil classe les objets par score et marge entre prix mini HDV et coût de craft, avec prix mini et ventes relevés, des favoris et un calculateur de ressources. Thème sombre.">
+<title>Le Labo d'Otomaï</title>
+<meta name="claude:search" content="Boîte à outils Dofus 3 (craft, vente, ressources) : rentabilité de craft pour Dofus 3 sur le serveur Draconiros. On choisit un métier et une tranche de niveau, et l'outil classe les objets par score et marge entre prix mini HDV et coût de craft, avec prix mini et ventes relevés, des favoris et un calculateur de ressources. Thème sombre.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -45,7 +45,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
   <div class="top">
     <div class="brand">
       <svg class="coin" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#f0b542"/><circle cx="22" cy="22" r="15" fill="none" stroke="#a8761c" stroke-width="2"/><path d="M16 13v18M16 22l9-9M16 22l9 9" stroke="#5a3d08" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
-      <div><h1>Atelier Draconiros</h1><div class="sub">Marge entre le prix moyen en HDV et le coût de craft, par métier</div></div>
+      <div><h1>Le Labo d'Otomaï</h1></div>
     </div>
     <div class="ref">
       <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
@@ -54,9 +54,9 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     </div>
   </div>
   <nav role="tablist">
-    <button role="tab" id="t-crafts" aria-selected="true">Crafts</button>
+    <button role="tab" id="t-crafts" aria-selected="true">Items</button>
     <button role="tab" id="t-favoris" aria-selected="false">Favoris</button>
-    <button role="tab" id="t-calc" aria-selected="false">Calculateur</button>
+    <button role="tab" id="t-calc" aria-selected="false">Crafteur</button>
   </nav>
 </div></header>
 
@@ -135,6 +135,12 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .sel input{width:84px!important;height:38px!important;text-align:right}
 .x{background:none;border:0;color:var(--mut);cursor:pointer;width:36px;height:36px;font-size:20px}
 .x:hover{color:var(--bad)}
+.hist{margin-top:34px;border-top:1px solid var(--line);padding-top:18px}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.hh h2{font:600 15px Inter,sans-serif;color:var(--mut);margin:0}
+.he{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #1d2430}
+.he time{color:var(--mut);font-size:13px;white-space:nowrap;min-width:110px;padding-top:6px}
+.he .its{flex:1;display:flex;flex-wrap:wrap;gap:6px 14px}.he .its span{display:flex;align-items:center;gap:6px}
+.he .tot{white-space:nowrap;color:var(--mut);font-size:13px;padding-top:6px}
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
 </style>
 <section class="wrap" id="v-calc" hidden>
@@ -146,6 +152,10 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
   <div class="cgrid">
     <div class="box"><h2>Objets</h2><div id="csel"></div><div class="empty" id="cempty">Ajoute un ou plusieurs objets.</div></div>
     <div class="box"><h2>Ressources nécessaires</h2><table><thead><tr><th class="l">Ressource</th><th>Quantité</th></tr></thead><tbody id="cres"></tbody></table></div>
+  </div>
+  <div class="hist">
+    <div class="hh"><h2>Historique des crafts</h2><button class="btn" id="csave" type="button">Ajouter à l'historique</button></div>
+    <div id="hlist"></div>
   </div>
 </section>
 
@@ -199,7 +209,7 @@ function filtered(){
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Calculateur</th>':''}</tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
 }
 const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
@@ -208,7 +218,7 @@ function row(x){
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
-   <td class="num">${x.w?'<span class="wn" title="Une ressource est actuellement bien plus chère que son prix moyen">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
+   <td class="num">${x.w?'<span class="wn" title="Possible manipulation : une ressource coûte plus de 2 fois son prix habituel (voir le détail)">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
    <td class="num">${x.nv?NV+' ':''}${fmt(x.sale)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
    <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
@@ -218,7 +228,7 @@ function row(x){
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
-  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${g.nv?NV+' ':''}${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">actuellement ${fmt(g.cu)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${g.nv?NV+' ':''}${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn" style="display:block">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
@@ -226,7 +236,7 @@ function render(){
   if(VIEW==='calc'){renderCalc();return}
   head(); LIST=filtered();
   $('#tb').innerHTML=LIST.slice(0,shown).map(row).join('');
-  $('#empty').textContent=VIEW==='favoris'&&!Object.keys(FAVS).length?'Clique sur l’étoile d’un objet dans l’onglet Crafts pour l’ajouter à tes favoris.':'Aucun objet ne correspond à ces filtres.';
+  $('#empty').textContent=VIEW==='favoris'&&!Object.keys(FAVS).length?'Clique sur l’étoile d’un objet dans l’onglet Items pour l’ajouter à tes favoris.':'Aucun objet ne correspond à ces filtres.';
   $('#empty').hidden=LIST.length>0; $('#more').hidden=LIST.length<=shown;
   savePrefs();
 }
@@ -246,7 +256,7 @@ function renderCalc(){
   $('#cempty').hidden=CALC.length>0;
   const acc={}; CALC.forEach(c=>expand(c.id,c.q,acc));
   $('#cres').innerHTML=Object.values(acc).sort((a,b)=>b.q-a.q).map(r=>`<tr><td class="l"><div class="nm" style="font-weight:500">${img(r.ic)}${esc(r.n)}</div></td><td class="num">${fmt(r.q)}</td></tr>`).join('');
-  store.set('calc',CALC);
+  store.set('calc',CALC); renderHist();
 }
 let SUG=[],SI=0,PICK=null;
 const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -259,6 +269,12 @@ function suggest(){
 }
 function hi(i){SI=(i+SUG.length)%SUG.length;document.querySelectorAll('#clist .opt').forEach((o,k)=>{o.setAttribute('aria-selected',k===SI);if(k===SI)o.scrollIntoView({block:'nearest'})})}
 function pick(i){const x=SUG[i];if(!x)return;PICK=x;$('#cq').value=x.n;$('#clist').hidden=true;$('#cq').setAttribute('aria-expanded','false');$('#cn').focus();$('#cn').select()}
+let HIST=[];
+async function saveHist(){store.set('crafts',HIST);if(LIVE){try{await fetch('/api/crafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(HIST)})}catch(e){}}}
+function renderHist(){
+  $('#csave').disabled=!CALC.length; $('#csave').style.opacity=CALC.length?1:.5;
+  $('#hlist').innerHTML=HIST.length?HIST.map((h,k)=>`<div class="he"><time>${new Date(h.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})} ${new Date(h.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time><div class="its">${h.items.map(c=>{const x=BYID[c.id];return `<span>${img(x&&x.ic)}${c.q} × ${esc(x?x.n:c.n)}</span>`}).join('')}</div><span class="tot">${h.cost!=null?'coût estimé '+fmt(h.cost):''}</span><button class="x" type="button" data-hx="${k}" aria-label="Supprimer ce craft">×</button></div>`).join(''):'<div class="empty">Aucun craft enregistré.</div>';
+}
 function addCalc(){
   let x=PICK; if(!x){const v=norm($('#cq').value.trim());x=DATA.items.find(i=>i.ing.length&&norm(i.n)===v)||(SUG.length&&!$('#clist').hidden?SUG[SI]:null)}
   if(!x){$('#cq').focus();return}
@@ -272,6 +288,7 @@ function setView(v){
   rerender();
 }
 ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc'].includes(h)&&h!==VIEW)setView(h)});
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
 ['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
 $('#q').addEventListener('input',rerender);
@@ -287,6 +304,11 @@ $('#tb').addEventListener('click',e=>{
   if(ed){editCell(ed);return}
   const tr=e.target.closest('tr.it');if(!tr)return;const id=+tr.dataset.id;open.has(id)?open.delete(id):open.add(id);render()});
 $('#cadd').addEventListener('click',addCalc);
+$('#csave').addEventListener('click',()=>{if(!CALC.length)return;
+  const items=CALC.map(c=>({id:c.id,q:c.q,n:(BYID[c.id]||{}).n}));let cost=0;
+  for(const c of CALC){const x=BYID[c.id];if(!x||x.cost==null){cost=null;break}cost+=x.cost*c.q}
+  HIST.unshift({at:Date.now(),items,cost});CALC=[];saveHist();renderCalc()});
+$('#hlist').addEventListener('click',e=>{const b=e.target.closest('[data-hx]');if(!b)return;HIST.splice(+b.dataset.hx,1);saveHist();renderHist()});
 $('#cq').addEventListener('input',suggest);
 $('#cq').addEventListener('focus',()=>{if($('#cq').value.trim()&&!PICK)suggest()});
 $('#cq').addEventListener('keydown',e=>{const open=!$('#clist').hidden&&SUG.length;
@@ -341,9 +363,9 @@ $('#btnRef').addEventListener('click',async()=>{
   await fetch('/api/refresh',{method:'POST'});poll();
 });
 (async()=>{
-  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]);
+  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); HIST=store.get('crafts',[]);
   const h=location.hash.slice(1); VIEW=['crafts','favoris','calc'].includes(h)?h:'crafts';
-  try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}setView(VIEW);await poll();return}}catch(e){}
+  try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);
 })();
