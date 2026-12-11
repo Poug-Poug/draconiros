@@ -119,6 +119,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             json.dump(obj, open(sources.P("favoris.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
         else: s.send_json({"error": "not found"}, 404)
 if __name__ == "__main__":
+    # vidéos laissées par une analyse interrompue (redémarrage, plantage)
+    up = sources.P("uploads")
+    if os.path.isdir(up):
+        for f in os.listdir(up): os.remove(os.path.join(up, f))
     if not os.path.exists(sources.P("data.json")): threading.Thread(target=refresh, daemon=True).start()
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer((HOST, PORT), H) as srv:
