@@ -167,6 +167,14 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
   <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Score = marge ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : vues des stuffs Huzounet qui utilisent l'objet.</p>
 </div></footer>
 
+<style>
+#vdlg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:50;padding:16px}
+#vdlg .box{background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #000a;width:min(560px,100%);max-height:80vh;overflow:auto;padding:20px 22px}
+#vdlg .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+#vdlg h2{font:600 18px Sora,Inter,sans-serif;margin:0}
+#vdlg td,#vdlg th{padding:8px 6px}
+</style>
+<div id="vdlg" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="box"><div class="hd"><h2 id="vtitle"></h2><button class="x" id="vclose" type="button" aria-label="Fermer">×</button></div><div id="vbody"></div></div></div>
 <script id="embedded" type="application/json"></script>
 <script>
 {
@@ -327,7 +335,10 @@ async function poll(){
     if(s.running){btn.disabled=true;$('#btnVid').classList.add('off');btn.classList.add('spin');bar.style.display='block';bar.firstElementChild.style.width=s.pct+'%';$('#msg').textContent=s.step||'Actualisation…';setTimeout(poll,1000);return}
     btn.disabled=false;btn.classList.remove('spin');bar.style.display='none';$('#btnVid').classList.remove('off');
     if(s.error)$('#msg').textContent='Erreur : '+s.error;
-    else if(s.video&&VIDWAIT){const v=s.video;$('#msg').innerHTML=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`+(v.items.length?'<ul>'+v.items.map(i=>`<li>${esc(i.n)}${i.min!=null?' · prix mini '+fmt(i.min):''}${i.v30!=null?' · '+fmt(i.v30)+' ventes / 30 j':''}</li>`).join('')+'</ul>':'')+(v.unknown.length?`<div>Non reconnus : ${v.unknown.map(esc).join(', ')}</div>`:'');VIDWAIT=false}
+    else if(s.video&&VIDWAIT){const v=s.video;$('#msg').textContent='';VIDWAIT=false;
+      $('#vtitle').textContent=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`;
+      $('#vbody').innerHTML=(v.items.length?`<table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map(i=>`<tr><td class="l">${esc(i.n)}</td><td class="num">${fmt(i.min)}</td><td class="num">${fmt(i.v30)}</td></tr>`).join('')}</tbody></table>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
+      $('#vdlg').hidden=false;$('#vclose').focus()}
     else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
   }catch(e){$('#msg').textContent='Serveur local injoignable.'}
@@ -345,6 +356,10 @@ function editCell(td){
   i.addEventListener('blur',()=>save(true));
 }
 let VIDWAIT=false;
+const closeV=()=>{$('#vdlg').hidden=true};
+$('#vclose').addEventListener('click',closeV);
+$('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#vdlg').hidden)closeV()});
 $('#vfile').addEventListener('change',()=>{
   const f=$('#vfile').files[0]; if(!f)return;
   if(!LIVE){$('#msg').textContent='La publication de vidéo fonctionne sur le site du serveur.';return}
