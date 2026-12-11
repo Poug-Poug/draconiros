@@ -9,18 +9,23 @@ def norm(t):
     t = unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", " ", t).strip()
 
-def frames(path, fps=2, prog=None):
+def frames(path, fps=2):
+    """Extrait les images sur disque puis les renvoie une par une (jamais toutes en mémoire)."""
     tmp = tempfile.mkdtemp(prefix="frames_")
-    subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={fps}", "-q:v", "2", os.path.join(tmp, "f_%05d.jpg")], check=True)
-    files = sorted(os.listdir(tmp)); last = None; out = []
-    for f in files:
-        im = Image.open(os.path.join(tmp, f)).convert("RGB")
-        small = im.convert("L").resize((256, 160)).filter(ImageFilter.BoxBlur(1))
-        if last is not None and ImageChops.difference(small, last).getextrema()[1] < 14: continue
-        last = small; out.append(im)
-    for f in files: os.remove(os.path.join(tmp, f))
-    os.rmdir(tmp)
-    return out
+    try:
+        subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={fps}", "-q:v", "3", os.path.join(tmp, "f_%05d.jpg")], check=True)
+        files = sorted(os.listdir(tmp)); last = None
+        for k, f in enumerate(files):
+            p = os.path.join(tmp, f)
+            with Image.open(p) as im0: im = im0.convert("RGB")
+            os.remove(p)
+            small = im.convert("L").resize((256, 160)).filter(ImageFilter.BoxBlur(1))
+            if last is not None and ImageChops.difference(small, last).getextrema()[1] < 14: continue
+            last = small
+            yield k + 1, len(files), im
+    finally:
+        for f in os.listdir(tmp): os.remove(os.path.join(tmp, f))
+        os.rmdir(tmp)
 
 def ocr(im):
     if im.width < 1700: im = im.resize((int(im.width * 1.6), int(im.height * 1.6)))
@@ -113,10 +118,10 @@ def read_frame(im, words):
 def analyse(path, names, prog=lambda *a: None):
     """names : {nom normalisé: id}. Renvoie {id: {"min": .., "v30": ..}} et la liste des lectures non reconnues."""
     keys = list(names)
-    prog("Découpage de la vidéo", 0.02)
-    fr = frames(path); votes = collections.defaultdict(collections.Counter); unknown = set()
-    for k, im in enumerate(fr):
-        prog(f"Lecture des images {k + 1}/{len(fr)}", (k + 1) / len(fr))
+    prog("Découpage de la vidéo", 0.01)
+    votes = collections.defaultdict(collections.Counter); unknown = set()
+    for k, total, im in frames(path):
+        prog(f"Lecture des images {k}/{total}", k / total)
         big, words = ocr(im)
         for name, field, val in read_frame(big, words):
             n = norm(name)
