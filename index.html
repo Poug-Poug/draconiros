@@ -164,7 +164,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 .fine{padding:0 0 24px;font-size:13px}
 </style>
 <footer id="foot"><div class="wrap">
-  <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Score = marge ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : vues des stuffs Huzounet qui utilisent l'objet.</p>
+  <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge estimée = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Marge réelle = prix mini × 0,98 − coût de craft. Score = marge ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : vues des stuffs Huzounet qui utilisent l'objet.</p>
 </div></footer>
 
 <style>
@@ -217,21 +217,21 @@ function filtered(){
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th>Prix mini</th><th>Marge réelle</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
 }
 const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
 function row(x){
-  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?11:10;
+  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?11:10, mr=x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
    <td class="num">${x.w?'<span class="wn" title="Possible manipulation : une ressource coûte plus de 2 fois son prix habituel (voir le détail)">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
    <td class="num">${x.nv?NV+' ':''}${fmt(x.sale)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
-   <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="min" data-id="${x.id}" title="Cliquer pour modifier le prix mini">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
+   <td class="num ${mr==null?'':mr>0?'pos':'neg'}" title="Prix mini × 0,98 − coût de craft">${mr==null?'—':(mr>0?'+':'')+fmt(mr)}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':pj.toLocaleString('fr-FR',{maximumFractionDigits:1})+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
