@@ -103,6 +103,8 @@ tr.det td{background:#10151d;padding:4px 10px 16px}
 .ing div{padding:4px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.ing .h{color:var(--mut);font-size:12px;border:0}
 .ing .r{justify-content:flex-end;text-align:right}.ing .ic{width:24px;height:24px}
 .warn{color:var(--mid)}.src.warn{color:var(--mid)}.wn{color:var(--mid);cursor:help}
+td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px}
+.edi{width:110px;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--gold);border-radius:8px;padding:0 8px;font-size:16px}
 .nv{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#f0566b22;border:1px solid var(--bad);color:var(--bad);font:700 11px/1 Inter,sans-serif;cursor:help;vertical-align:1px}
 .more{display:block;margin:18px auto 0;background:var(--pan2);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 22px;cursor:pointer}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
@@ -211,8 +213,8 @@ function row(x){
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
    <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
-   <td class="num">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
-   <td class="num">${pj==null?'—':pj.toLocaleString('fr-FR',{maximumFractionDigits:1})+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
+   <td class="num ed" data-ed="min" data-id="${x.id}" title="Cliquer pour modifier le prix mini">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
+   <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':pj.toLocaleString('fr-FR',{maximumFractionDigits:1})+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
@@ -281,6 +283,8 @@ $('#tb').addEventListener('click',e=>{
   if(fa){const id=+fa.dataset.fadd,q=Math.max(1,+(document.querySelector(`[data-fq="${id}"]`)||{}).value||1),c=CALC.find(c=>c.id===id);
     c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);fa.textContent='Ajouté ✓';fa.classList.add('done');setTimeout(()=>{fa.textContent='Ajouter';fa.classList.remove('done')},1400);return}
   if(e.target.closest('input'))return;
+  const ed=e.target.closest('td.ed');
+  if(ed){editCell(ed);return}
   const tr=e.target.closest('tr.it');if(!tr)return;const id=+tr.dataset.id;open.has(id)?open.delete(id):open.add(id);render()});
 $('#cadd').addEventListener('click',addCalc);
 $('#cq').addEventListener('input',suggest);
@@ -305,6 +309,18 @@ async function poll(){
     else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
   }catch(e){$('#msg').textContent='Serveur local injoignable.'}
+}
+function editCell(td){
+  if(!LIVE){$('#msg').textContent='La modification fonctionne sur le site du serveur.';return}
+  const id=+td.dataset.id,f=td.dataset.ed,x=BYID[id];
+  td.innerHTML=`<input class="edi" type="number" min="0" inputmode="numeric" value="${x[f]??''}" placeholder="${f==='min'?'Prix mini':'Ventes 30 j'}" aria-label="${f==='min'?'Prix mini':'Ventes sur 30 jours'}">`;
+  const i=td.firstElementChild; i.focus(); i.select(); let done=false;
+  const save=async ok=>{if(done)return;done=true;
+    if(ok){const v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));
+      if(v!==x[f]){try{const r=await (await fetch('/api/releve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,field:f,value:v})})).json();if(r.ok){x[f]=v;x.ra=r.at}else $('#msg').textContent='Erreur : '+r.error}catch(e){$('#msg').textContent='Enregistrement impossible.'}}}
+    render()};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter')save(true);else if(e.key==='Escape')save(false)});
+  i.addEventListener('blur',()=>save(true));
 }
 let VIDWAIT=false;
 $('#vfile').addEventListener('change',()=>{

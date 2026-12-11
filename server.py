@@ -91,6 +91,21 @@ class H(http.server.SimpleHTTPRequestHandler):
             state["running"] = True
             threading.Thread(target=analyse_video, args=(path,), daemon=True).start()
             s.send_json(state)
+        elif s.path.startswith("/api/releve"):
+            n = int(s.headers.get("Content-Length", 0)); r = json.loads(s.rfile.read(n) or b"{}")
+            i, field, val = str(r.get("id")), r.get("field"), r.get("value")
+            if field not in ("min", "v30") or not (val is None or (isinstance(val, (int, float)) and val >= 0)): return s.send_json({"error": "Valeur invalide"}, 400)
+            f = sources.P("releves.json")
+            rel = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+            e = rel.get(i, {})
+            if val is None: e.pop(field, None)
+            else: e[field] = int(val)
+            e["at"] = int(time.time())
+            if any(k in e for k in ("min", "v30")): rel[i] = e
+            else: rel.pop(i, None)
+            json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
+            if not state["running"]: threading.Thread(target=build.write, daemon=True).start()
+            s.send_json({"ok": True, "at": e["at"]})
         elif s.path.startswith("/api/favs"):
             n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"{}")
             json.dump(obj, open(sources.P("favoris.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
