@@ -1,0 +1,10 @@
+ATELIER DRACONIROS
+==================
+1. Installe Python 3 si ce n'est pas déjà fait (https://www.python.org/downloads/ — sous Windows, coche "Add Python to PATH").
+2. Double-clique sur "Lancer (Windows).bat" (ou "Lancer (Mac).command" sur Mac).
+3. Le site s'ouvre tout seul sur http://localhost:8765
+4. Bouton "Actualiser" : relit les prix MizanBot (≈ 1 min).
+   Les recettes DofusDB sont gardées en cache ; la popularité Huzounet est relue une fois par jour.
+   Pour tout relire, y compris les recettes : ouvre http://localhost:8765 puis lance dans la console du navigateur
+   fetch('/api/refresh?full',{method:'POST'})
+Laisse la fenêtre noire ouverte pendant que tu utilises le site ; ferme-la pour arrêter.

@@ -1,0 +1,20 @@
+# Projet Docker déployé sur le VPS (le mot de passe est défini dans les variables du projet, pas ici)
+services:
+  atelier:
+    image: python:3.12-alpine
+    container_name: atelier-draconiros
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      ATELIER_HEADLESS: "1"
+      ATELIER_HOST: "0.0.0.0"
+      ATELIER_PORT: "8090"
+      ATELIER_USER: ${ATELIER_USER}
+      ATELIER_PASS: ${ATELIER_PASS}
+    ports:
+      - "8090:8090"
+    volumes:
+      - atelier_data:/app/data
+    command: ["python", "-c", "import urllib.request;exec(urllib.request.urlopen('https://raw.githubusercontent.com/Poug-Poug/draconiros/main/bootstrap.py',timeout=60).read())"]
+volumes:
+  atelier_data:

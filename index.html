@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Draconiros</title>
+<meta name="claude:search" content="Outil de rentabilité de craft pour Dofus 3 sur le serveur Draconiros. On choisit un métier et une tranche de niveau, et l'outil classe les objets par score et marge entre prix mini HDV et coût de craft, avec prix mini et ventes relevés, des favoris et un calculateur de ressources. Thème sombre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1016;--pan:#151a23;--pan2:#1c2330;--line:#273040;--ink:#e8ecf2;--mut:#8d98ab;--gold:#f0b542;--gold2:#ffd27a;--ok:#3fcf8e;--mid:#f39c3d;--bad:#f0566b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0;font-size:clamp(26px,4vw,38px)}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+[hidden]{display:none!important}
+.ic{width:32px;height:32px;flex:none;object-fit:contain}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:radial-gradient(1200px 400px at 85% -50%,#3a2a0c 0%,transparent 60%),var(--bg);border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:22px 0 0}
+.brand{display:flex;gap:14px;align-items:center}
+.coin{width:44px;height:44px;flex:none}
+.sub{color:var(--mut);font-size:14px;margin-top:4px}
+.ref{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#btnRef{background:var(--gold);color:#1a1205;border:0;border-radius:10px;padding:0 20px;height:44px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
+#btnRef:hover{background:var(--gold2)}#btnRef[disabled]{opacity:.6;cursor:wait}
+#btnRef svg{width:18px;height:18px}.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.stamp{font-size:13px;color:var(--mut)}
+.bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;width:180px;display:none}.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.msg{font-size:13px;color:var(--gold2)}
+nav{display:flex;gap:4px;margin-top:18px}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <svg class="coin" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#f0b542"/><circle cx="22" cy="22" r="15" fill="none" stroke="#a8761c" stroke-width="2"/><path d="M16 13v18M16 22l9-9M16 22l9 9" stroke="#5a3d08" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
+      <div><h1>Atelier Draconiros</h1><div class="sub">Marge entre le prix moyen en HDV et le coût de craft, par métier</div></div>
+    </div>
+    <div class="ref">
+      <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
+      <button id="btnRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Actualiser</button>
+    </div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" id="t-crafts" aria-selected="true">Crafts</button>
+    <button role="tab" id="t-favoris" aria-selected="false">Favoris</button>
+    <button role="tab" id="t-calc" aria-selected="false">Calculateur</button>
+  </nav>
+</div></header>
+
+<style>
+.ctl{background:var(--pan);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.row{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end;padding:14px 0}
+.f{display:flex;flex-direction:column;gap:5px}
+.f>span{font-size:12px;color:var(--mut)}
+select,input[type=number],input[type=search],input[type=text]{background:var(--pan2);border:1px solid var(--line);border-radius:9px;height:44px;padding:0 12px;font-size:16px}
+select{padding-right:30px}
+input[type=number]{width:84px}input[type=search]{width:210px}
+.lv{display:flex;gap:6px;align-items:center}
+@media(max-width:700px){.ctl{position:static}input[type=search]{width:100%}.f.s{flex:1 1 100%}}
+</style>
+<section class="ctl" id="ctl"><div class="wrap row">
+  <label class="f"><span>Métier</span><select id="job"></select></label>
+  <div class="f"><span>Niveau</span><div class="lv"><input id="lmin" type="number" min="1" max="200" value="1" aria-label="Niveau minimum">–<input id="lmax" type="number" min="1" max="200" value="200" aria-label="Niveau maximum"></div></div>
+  <label class="f"><span>Catégorie</span><select id="cat"></select></label>
+  <label class="f"><span>Trier par</span><select id="sort">
+    <option value="sc">Score</option><option value="m">Marge</option><option value="roi">ROI</option><option value="v">Popularité Huzounet</option><option value="pj">Ventes par jour</option><option value="min">Prix mini</option><option value="l">Niveau</option></select></label>
+  <label class="f s"><span>Rechercher</span><input id="q" type="search" placeholder="Nom d'objet…"></label>
+</div></section>
+
+<style>
+.tbl{padding:16px 0 30px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mut);font-weight:500;text-align:right;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.l,td.l{text-align:left}
+td{padding:10px;border-bottom:1px solid #1d2430;text-align:right;vertical-align:middle}
+tr.it{cursor:pointer}tr.it:hover td{background:#141a24}
+.nm{display:flex;gap:10px;align-items:center;font-weight:600}.nm small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.src{display:block;font-size:12px;color:var(--mut)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.sc{font:700 16px Sora,sans-serif;color:var(--gold)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.star{background:none;border:0;cursor:pointer;width:36px;height:36px;color:#4a5568;font-size:20px;line-height:1;padding:0}
+.star[aria-pressed=true]{color:var(--gold)}
+.s30{width:90px!important;height:36px!important;text-align:right}
+.tocalc{display:flex;gap:6px;justify-content:flex-end}.tocalc .s30{width:70px!important}
+.addc{background:var(--pan2);border:1px solid var(--gold);color:var(--gold2);border-radius:8px;height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.addc.done{background:var(--gold);color:#1a1205}
+tr.det td{background:#10151d;padding:4px 10px 16px}
+.ing{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px;max-width:860px}
+.ing div{padding:4px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.ing .h{color:var(--mut);font-size:12px;border:0}
+.ing .r{justify-content:flex-end;text-align:right}.ing .ic{width:24px;height:24px}
+.warn{color:var(--mid)}
+.more{display:block;margin:18px auto 0;background:var(--pan2);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 22px;cursor:pointer}
+.empty{padding:40px 0;color:var(--mut);text-align:center}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.hm{display:none}}
+</style>
+<section class="wrap tbl" id="v-table">
+  <div class="scroll"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <div class="empty" id="empty" hidden></div>
+  <button class="more" id="more" type="button" hidden>Afficher plus</button>
+</section>
+
+<style>
+#v-calc{padding:22px 16px 40px}
+.add{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.add input[type=text]{width:100%}
+.dd{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;background:var(--pan);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #0009;max-height:360px;overflow-y:auto;padding:6px}
+.opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.opt b{font-weight:600}.opt small{color:var(--mut);font-size:13px;margin-left:auto;white-space:nowrap}
+.opt[aria-selected=true],.opt:hover{background:var(--pan2)}
+.opt mark{background:none;color:var(--gold2)}
+.dd .none{padding:10px;color:var(--mut)}
+.btn{background:var(--gold);color:#1a1205;border:0;border-radius:9px;height:44px;padding:0 18px;font-weight:600;cursor:pointer}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;margin-top:22px}
+.box h2{font:600 15px Inter,sans-serif;color:var(--mut);margin:0 0 8px}
+.sel{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1d2430}
+.sel b{flex:1;font-weight:600}
+.sel input{width:84px!important;height:38px!important;text-align:right}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;width:36px;height:36px;font-size:20px}
+.x:hover{color:var(--bad)}
+@media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
+</style>
+<section class="wrap" id="v-calc" hidden>
+  <div class="add">
+    <label class="f" style="flex:1 1 300px;position:relative"><span>Objet à crafter</span><input id="cq" type="text" placeholder="Tape le nom d'un objet…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="clist"><div id="clist" class="dd" role="listbox" hidden></div></label>
+    <label class="f"><span>Quantité</span><input id="cn" type="number" min="1" value="1"></label>
+    <button class="btn" id="cadd" type="button">Ajouter</button>
+  </div>
+  <div class="cgrid">
+    <div class="box"><h2>Objets</h2><div id="csel"></div><div class="empty" id="cempty">Ajoute un ou plusieurs objets.</div></div>
+    <div class="box"><h2>Ressources nécessaires</h2><table><thead><tr><th class="l">Ressource</th><th>Quantité</th></tr></thead><tbody id="cres"></tbody></table></div>
+  </div>
+</section>
+
+<style>
+footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);font-size:14px}
+.fine{padding:0 0 24px;font-size:13px}
+</style>
+<footer id="foot"><div class="wrap">
+  <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Score = marge ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : Huzounet.</p>
+</div></footer>
+
+<script id="embedded" type="application/json"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>n==null?'—':Math.round(n).toLocaleString('fr-FR');
+const age=h=>h==null?'':h<1?'il y a moins d’1 h':h<48?`il y a ${h} h`:`il y a ${Math.round(h/24)} j`;
+const img=(ic,c='ic')=>ic?`<img class="${c}" src="https://api.dofusdb.fr/img/items/${+ic}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="${c}"></span>`;
+let DATA=null,BYID={},LIST=[],shown=100,open=new Set(),LIVE=false,VIEW='crafts',FAVS={},CALC=[];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const prefs=store.get('atelier',{});
+function savePrefs(){store.set('atelier',{job:$('#job').value,lmin:$('#lmin').value,lmax:$('#lmax').value,cat:$('#cat').value,sort:$('#sort').value})}
+async function saveFavs(){store.set('favoris',FAVS);if(LIVE){try{await fetch('/api/favs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(FAVS)})}catch(e){}}}
+const perDay=x=>x.v30!=null?x.v30/30:null;
+
+function setData(d){
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x);
+  const jobs=[...new Set(d.items.map(x=>x.j))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const cur=$('#job').value||prefs.job||'Façonneur';
+  $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
+  if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort)$('#sort').value=prefs.sort;
+  fillCats(prefs.cat);
+  const t=new Date(d.generated_at*1000);
+  $('#stamp').textContent=`${d.server||'Draconiros'} · prix du ${t.toLocaleDateString('fr-FR')} à ${t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
+  render();
+}
+function fillCats(want){
+  const j=$('#job').value, c=want??$('#cat').value;
+  const cats=[...new Set(DATA.items.filter(x=>x.j===j).map(x=>x.t))].sort((a,b)=>a.localeCompare(b,'fr'));
+  const def=c&&cats.includes(c)?c:(cats.includes('Trophée')?'Trophée':'');
+  $('#cat').innerHTML=`<option value="">Toutes</option>`+cats.map(x=>`<option${x===def?' selected':''}>${esc(x)}</option>`).join('');
+}
+function filtered(){
+  const j=$('#job').value,c=$('#cat').value,q=$('#q').value.trim().toLowerCase();
+  let a=+$('#lmin').value||1,b=+$('#lmax').value||200; if(a>b)[a,b]=[b,a];
+  const k=$('#sort').value, fav=VIEW==='favoris';
+  const key=x=>k==='pj'?perDay(x):x[k];
+  return DATA.items.filter(x=>(!fav||FAVS[x.id])&&x.j===j&&x.l>=a&&x.l<=b&&(!c||x.t===c)&&(!q||x.n.toLowerCase().includes(q))&&x.cost!=null&&x.sale!=null)
+    .sort((x,y)=>k==='l'?x.l-y.l:(key(y)??-1e15)-(key(x)??-1e15));
+}
+function head(){
+  const fav=VIEW==='favoris';
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Prix moyen</th><th>Coût de craft</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Vues Huzounet</th>${fav?'<th>Calculateur</th>':''}</tr>`;
+}
+const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
+function row(x){
+  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?11:10;
+  const r=`<tr class="it" data-id="${x.id}">
+   <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
+   <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
+   <td class="num">${fmt(x.sale)}</td>
+   <td class="num">${fmt(x.cost)}</td>
+   <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
+   <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
+   <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
+   <td class="num">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
+   <td class="num">${pj==null?'—':pj.toLocaleString('fr-FR',{maximumFractionDigits:1})+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
+   <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
+   ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
+  if(!open.has(x.id))return r;
+  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${fmt(g.u)}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
+}
+function render(){
+  if(!DATA)return;
+  if(VIEW==='calc'){renderCalc();return}
+  head(); LIST=filtered();
+  $('#tb').innerHTML=LIST.slice(0,shown).map(row).join('');
+  $('#empty').textContent=VIEW==='favoris'&&!Object.keys(FAVS).length?'Clique sur l’étoile d’un objet dans l’onglet Crafts pour l’ajouter à tes favoris.':'Aucun objet ne correspond à ces filtres.';
+  $('#empty').hidden=LIST.length>0; $('#more').hidden=LIST.length<=shown;
+  savePrefs();
+}
+function rerender(){shown=100;render()}
+
+/* calculateur : les trophées mineurs comptés au craft sont développés en ressources */
+function expand(id,q,acc,depth=0){
+  const x=BYID[id]; if(!x||!x.ing.length||depth>4)return;
+  for(const g of x.ing){
+    const n=g.q*q;
+    if(g.s==='Craft du trophée'&&BYID[+g.id])expand(+g.id,n,acc,depth+1);
+    else{const e=acc[g.id]||(acc[g.id]={n:g.n,ic:g.ic,q:0});e.q+=n}
+  }
+}
+function renderCalc(){
+  $('#csel').innerHTML=CALC.map((c,i)=>{const x=BYID[c.id];return x?`<div class="sel">${img(x.ic)}<b>${esc(x.n)}<span class="src">Niv. ${x.l} · ${esc(x.j)}</span></b><input type="number" min="1" value="${c.q}" data-cq="${i}" aria-label="Quantité"><button class="x" type="button" data-cx="${i}" aria-label="Retirer">×</button></div>`:''}).join('');
+  $('#cempty').hidden=CALC.length>0;
+  const acc={}; CALC.forEach(c=>expand(c.id,c.q,acc));
+  $('#cres').innerHTML=Object.values(acc).sort((a,b)=>b.q-a.q).map(r=>`<tr><td class="l"><div class="nm" style="font-weight:500">${img(r.ic)}${esc(r.n)}</div></td><td class="num">${fmt(r.q)}</td></tr>`).join('');
+  store.set('calc',CALC);
+}
+let SUG=[],SI=0,PICK=null;
+const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function suggest(){
+  const v=norm($('#cq').value.trim()),dd=$('#clist'); PICK=null;
+  if(!v){dd.hidden=true;$('#cq').setAttribute('aria-expanded','false');return}
+  SUG=DATA.items.filter(x=>x.ing.length&&norm(x.n).includes(v)).sort((a,b)=>(norm(a.n).startsWith(v)?0:1)-(norm(b.n).startsWith(v)?0:1)||a.n.localeCompare(b.n,'fr')).slice(0,30); SI=0;
+  dd.innerHTML=SUG.length?SUG.map((x,i)=>`<div class="opt" role="option" data-i="${i}" aria-selected="${i===SI}">${img(x.ic)}<b>${esc(x.n)}</b><small>Niv. ${x.l} · ${esc(x.j)}</small></div>`).join(''):'<div class="none">Aucun objet craftable trouvé</div>';
+  dd.hidden=false;$('#cq').setAttribute('aria-expanded','true');
+}
+function hi(i){SI=(i+SUG.length)%SUG.length;document.querySelectorAll('#clist .opt').forEach((o,k)=>{o.setAttribute('aria-selected',k===SI);if(k===SI)o.scrollIntoView({block:'nearest'})})}
+function pick(i){const x=SUG[i];if(!x)return;PICK=x;$('#cq').value=x.n;$('#clist').hidden=true;$('#cq').setAttribute('aria-expanded','false');$('#cn').focus();$('#cn').select()}
+function addCalc(){
+  let x=PICK; if(!x){const v=norm($('#cq').value.trim());x=DATA.items.find(i=>i.ing.length&&norm(i.n)===v)||(SUG.length&&!$('#clist').hidden?SUG[SI]:null)}
+  if(!x){$('#cq').focus();return}
+  const q=Math.max(1,+$('#cn').value||1), e=CALC.find(c=>c.id===x.id);
+  e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
+}
+function setView(v){
+  VIEW=v; ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
+  $('#ctl').hidden=v==='calc'; $('#v-table').hidden=v==='calc'; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc';
+  if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  rerender();
+}
+['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
+$('#job').addEventListener('change',()=>{fillCats();rerender()});
+['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
+$('#q').addEventListener('input',rerender);
+$('#more').addEventListener('click',()=>{shown+=100;render()});
+$('#tb').addEventListener('click',e=>{
+  const st=e.target.closest('[data-star]');
+  if(st){const id=+st.dataset.star;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();render();return}
+  const fa=e.target.closest('[data-fadd]');
+  if(fa){const id=+fa.dataset.fadd,q=Math.max(1,+(document.querySelector(`[data-fq="${id}"]`)||{}).value||1),c=CALC.find(c=>c.id===id);
+    c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);fa.textContent='Ajouté ✓';fa.classList.add('done');setTimeout(()=>{fa.textContent='Ajouter';fa.classList.remove('done')},1400);return}
+  if(e.target.closest('input'))return;
+  const tr=e.target.closest('tr.it');if(!tr)return;const id=+tr.dataset.id;open.has(id)?open.delete(id):open.add(id);render()});
+$('#cadd').addEventListener('click',addCalc);
+$('#cq').addEventListener('input',suggest);
+$('#cq').addEventListener('focus',()=>{if($('#cq').value.trim()&&!PICK)suggest()});
+$('#cq').addEventListener('keydown',e=>{const open=!$('#clist').hidden&&SUG.length;
+  if(e.key==='ArrowDown'&&open){e.preventDefault();hi(SI+1)}else if(e.key==='ArrowUp'&&open){e.preventDefault();hi(SI-1)}
+  else if(e.key==='Enter'){e.preventDefault();open?pick(SI):addCalc()}else if(e.key==='Escape'){$('#clist').hidden=true}});
+$('#cn').addEventListener('keydown',e=>{if(e.key==='Enter')addCalc()});
+$('#clist').addEventListener('mousedown',e=>{const o=e.target.closest('.opt');if(o){e.preventDefault();pick(+o.dataset.i)}});
+document.addEventListener('click',e=>{if(!e.target.closest('#cq,#clist'))$('#clist').hidden=true});
+$('#csel').addEventListener('change',e=>{const i=e.target.closest('[data-cq]');if(i){CALC[+i.dataset.cq].q=Math.max(1,+i.value||1);renderCalc()}});
+$('#csel').addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(b){CALC.splice(+b.dataset.cx,1);renderCalc()}});
+
+async function poll(){
+  const btn=$('#btnRef'),bar=$('#bar');
+  try{
+    const s=await (await fetch('/api/status',{cache:'no-store'})).json();
+    if(s.running){btn.disabled=true;btn.classList.add('spin');bar.style.display='block';bar.firstElementChild.style.width=s.pct+'%';$('#msg').textContent=s.step||'Actualisation…';setTimeout(poll,1000);return}
+    btn.disabled=false;btn.classList.remove('spin');bar.style.display='none';
+    $('#msg').textContent=s.error?'Erreur : '+s.error:'';
+    if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
+  }catch(e){$('#msg').textContent='Serveur local injoignable.'}
+}
+$('#btnRef').addEventListener('click',async()=>{
+  if(!LIVE){$('#msg').textContent='Version en ligne : le bouton Actualiser fonctionne dans l’application lancée sur ton PC.';return}
+  await fetch('/api/refresh',{method:'POST'});poll();
+});
+(async()=>{
+  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]);
+  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc'].includes(h)?h:'crafts';
+  try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}setView(VIEW);await poll();return}}catch(e){}
+  try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
+  setView(VIEW);
+})();
+}
+</script>
+</body>
+</html>

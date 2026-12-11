@@ -1,0 +1,58 @@
+"""Calcul des coûts de craft, marges et scores à partir des prix moyens MizanBot.
+Les relevés vidéo (prix mini, ventes sur 30 jours) sont lus dans data/releves.json : {"id": {"min": 40000, "v30": 45, "at": 1797019200}}."""
+import json, math, os
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+def L(n, default=None):
+    p = os.path.join(D, n)
+    if default is not None and not os.path.exists(p): return default
+    return json.load(open(p, encoding="utf-8"))
+TAX = 0.02
+JOBS = {1:'Base',2:'Bûcheron',11:'Forgeron',13:'Sculpteur',15:'Cordonnier',16:'Bijoutier',24:'Mineur',26:'Alchimiste',27:'Tailleur',28:'Paysan',36:'Pêcheur',41:'Chasseur',44:'Forgemage',48:'Sculptemage',60:'Façonneur',62:'Cordomage',63:'Joaillomage',64:'Costumage',65:'Bricoleur',74:'Façomage',75:'Parchomage',78:'Bestiologue',79:'Éleveur'}
+
+def build():
+    M = L('miz.json'); now = M['generated_at']
+    miz = {str(a['gid']): a for a in M['rows']}
+    rec = L('recipes.json'); names = L('names.json'); huz = L('huz.json', {}); cats = L('cats.json', {})
+    icons = L('icons.json', {}); rel = L('releves.json', {})
+    name = lambda i: (miz.get(i) or {}).get('name') or (names.get(i) or {}).get('name') or f'#{i}'
+    def avg(i):
+        g = (miz.get(i) or {}).get('game') or {}
+        return g.get('avg')
+    memo = {}
+    def craft(i, depth=0):
+        if i in memo: return memo[i]
+        r = rec.get(i)
+        if not r or depth > 4: return None
+        tot, ok, lines = 0, True, []
+        for g, q in r['ing']:
+            g = str(g); p = avg(g); src = 'Prix moyen'
+            # trophée mineur dans une recette : le moins cher entre l'acheter et le crafter
+            if g in rec and str(rec[g]['type']) == '151':
+                c = craft(g, depth + 1)
+                if c and c['cost'] is not None and (p is None or c['cost'] < p): p, src = c['cost'], 'Craft du trophée'
+            if p is None: ok = False
+            else: tot += p * q
+            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None})
+        memo[i] = {'cost': round(tot) if ok else None, 'lines': lines}
+        return memo[i]
+    out = []
+    for i, r in rec.items():
+        c = craft(i); sale = avg(i); cost = c['cost'] if c else None
+        m = round(sale * (1 - TAX) - cost) if sale and cost is not None else None
+        h = huz.get(name(i)) or {}; rv = rel.get(i) or {}
+        out.append({'id': int(i), 'n': name(i), 'ic': icons.get(i), 'j': JOBS.get(int(r['job']), str(r['job'])), 'l': int(r['lvl']),
+                    't': cats.get(str(r['type']), 'Autre'), 'sale': sale, 'cost': cost, 'm': m,
+                    'roi': round(100 * m / cost) if m is not None and cost else None,
+                    'sc': round(m / math.sqrt(cost), 1) if m is not None and cost else None,
+                    'v': h.get('views', 0), 'st': h.get('stuffs', 0),
+                    'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
+                    'ing': c['lines'] if c else []})
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out}
+
+def write():
+    d = build()
+    json.dump(d, open(os.path.join(D, 'data.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    return d
+
+if __name__ == '__main__':
+    print(len(write()['items']))
