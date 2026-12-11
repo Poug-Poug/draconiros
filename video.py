@@ -1,7 +1,9 @@
 """Lecture d'une vidéo d'écran de l'HDV : prix mini (lot de 1 dans la fenêtre de l'objet) et ventes sur 30 jours (Cours du marché).
 Nécessite ffmpeg et tesseract (langue fra)."""
 import collections, difflib, json, os, re, subprocess, tempfile, time, unicodedata
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter, ImageOps
+
+ENV = {**os.environ, "OMP_THREAD_LIMIT": "1"}
 
 def norm(t):
     t = unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()
@@ -13,8 +15,8 @@ def frames(path, fps=2, prog=None):
     files = sorted(os.listdir(tmp)); last = None; out = []
     for f in files:
         im = Image.open(os.path.join(tmp, f)).convert("RGB")
-        small = im.convert("L").resize((96, 60))
-        if last is not None and sum(ImageChops.difference(small, last).getdata()) / 5760 < 0.4: continue
+        small = im.convert("L").resize((256, 160)).filter(ImageFilter.BoxBlur(1))
+        if last is not None and ImageChops.difference(small, last).getextrema()[1] < 14: continue
         last = small; out.append(im)
     for f in files: os.remove(os.path.join(tmp, f))
     os.rmdir(tmp)
@@ -23,8 +25,8 @@ def frames(path, fps=2, prog=None):
 def ocr(im):
     if im.width < 1700: im = im.resize((int(im.width * 1.6), int(im.height * 1.6)))
     scale = im.width
-    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f: im.save(f.name)
-    r = subprocess.run(["tesseract", f.name, "-", "-l", "fra", "--psm", "11", "tsv"], capture_output=True, text=True)
+    with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f: ImageOps.invert(im.convert("L")).save(f.name)
+    r = subprocess.run(["tesseract", f.name, "-", "-l", "fra", "--psm", "11", "-c", "tessedit_do_invert=0", "tsv"], capture_output=True, text=True, env=ENV)
     os.remove(f.name)
     words = []
     for line in r.stdout.splitlines()[1:]:
@@ -70,7 +72,7 @@ def read_lot(im, a):
     """Lit la taille du lot dans la petite case à gauche du prix (1, 10, 100 ou 1000)."""
     box = im.crop((a["x"] - 250, a["y"] - 8, a["x"] - 185, a["y"] + a["h"] + 8)).convert("L").resize((195, 3 * (a["h"] + 16)))
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f: box.save(f.name)
-    r = subprocess.run(["tesseract", f.name, "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789"], capture_output=True, text=True)
+    r = subprocess.run(["tesseract", f.name, "-", "--psm", "7", "-c", "tessedit_char_whitelist=0123456789"], capture_output=True, text=True, env=ENV)
     os.remove(f.name)
     t = re.sub(r"\D", "", r.stdout)
     return int(t) if t in ("1", "10", "100", "1000") else None
