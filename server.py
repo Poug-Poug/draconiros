@@ -25,7 +25,8 @@ def analyse_video(path):
         json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
         prog("Calcul des marges", 1); build.write()
         byid = {str(a["gid"]): a["name"] for a in miz}
-        state["video"] = {"items": [{"n": byid.get(i, nm.get(i, {}).get("name", i)), **v} for i, v in found.items()], "unknown": unknown}
+        state["video"] = {"items": [{"id": i, "n": byid.get(i, nm.get(i, {}).get("name", i)), **v} for i, v in found.items()], "unknown": unknown, "at": now, "validated": False}
+        json.dump(state["video"], open(sources.P("last_video.json"), "w", encoding="utf-8"), ensure_ascii=False)
         state["done_at"] = time.time()
     except Exception as e:
         state["error"] = f"{type(e).__name__}: {e}"; traceback.print_exc()
@@ -95,6 +96,29 @@ class H(http.server.SimpleHTTPRequestHandler):
             state["running"] = True
             threading.Thread(target=analyse_video, args=(path,), daemon=True).start()
             s.send_json(state)
+        elif s.path.startswith("/api/releves"):
+            n = int(s.headers.get("Content-Length", 0)); lst = json.loads(s.rfile.read(n) or b"[]")
+            f = sources.P("releves.json")
+            rel = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+            now = int(time.time())
+            for r in lst if isinstance(lst, list) else []:
+                i, field, val = str(r.get("id")), r.get("field"), r.get("value")
+                if field not in ("min", "v30") or not (val is None or (isinstance(val, (int, float)) and val >= 0)): continue
+                e = rel.get(i, {})
+                if val is None: e.pop(field, None)
+                else: e[field] = int(val)
+                e["at"] = now
+                if any(k in e for k in ("min", "v30")): rel[i] = e
+                else: rel.pop(i, None)
+            json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
+            if not state["running"]: build.write()
+            if r_valid := (s.path.find("validate") >= 0):
+                f2 = sources.P("last_video.json")
+                if os.path.exists(f2):
+                    lv = json.load(open(f2, encoding="utf-8")); lv["validated"] = True
+                    json.dump(lv, open(f2, "w", encoding="utf-8"), ensure_ascii=False)
+                if state.get("video"): state["video"]["validated"] = True
+            s.send_json({"ok": True, "at": now})
         elif s.path.startswith("/api/releve"):
             n = int(s.headers.get("Content-Length", 0)); r = json.loads(s.rfile.read(n) or b"{}")
             i, field, val = str(r.get("id")), r.get("field"), r.get("value")
@@ -119,6 +143,21 @@ class H(http.server.SimpleHTTPRequestHandler):
             json.dump(obj, open(sources.P("favoris.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
         else: s.send_json({"error": "not found"}, 404)
 if __name__ == "__main__":
+    # dernière analyse vidéo : rouverte tant qu'elle n'est pas validée
+    lvf = sources.P("last_video.json")
+    if not os.path.exists(lvf) and os.path.exists(sources.P("releves.json")):
+        # reconstitution à partir du relevé le plus fréquent (analyse faite avant cette version)
+        import collections
+        rel = json.load(open(sources.P("releves.json"), encoding="utf-8"))
+        c = collections.Counter(v.get("at") for v in rel.values())
+        if c and c.most_common(1)[0][1] >= 5:
+            at = c.most_common(1)[0][0]
+            names = {str(a["gid"]): a["name"] for a in json.load(open(sources.P("miz.json"), encoding="utf-8"))["rows"]}
+            items = [{"id": i, "n": names.get(i, i), **{k: v[k] for k in ("min", "v30") if k in v}} for i, v in rel.items() if v.get("at") == at]
+            json.dump({"items": sorted(items, key=lambda x: x["n"]), "unknown": [], "at": at, "validated": False}, open(lvf, "w", encoding="utf-8"), ensure_ascii=False)
+    if os.path.exists(lvf):
+        lv = json.load(open(lvf, encoding="utf-8"))
+        if not lv.get("validated"): state["video"] = lv
     # vidéos laissées par une analyse interrompue (redémarrage, plantage)
     up = sources.P("uploads")
     if os.path.isdir(up):

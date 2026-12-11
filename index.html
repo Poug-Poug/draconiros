@@ -173,7 +173,9 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 #vdlg .box{background:var(--pan);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 60px #000a;width:min(560px,100%);max-height:80vh;overflow:auto;padding:20px 22px}
 #vdlg .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 #vdlg h2{font:600 18px Sora,Inter,sans-serif;margin:0}
-#vdlg td,#vdlg th{padding:8px 6px}
+#vdlg td,#vdlg th{padding:6px}
+.vin{width:120px!important;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;float:right}.vin:focus{border-color:var(--gold)}
+.vft{position:sticky;bottom:-20px;background:var(--pan);padding:14px 0 4px;display:flex;justify-content:flex-end}
 </style>
 <div id="vdlg" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="box"><div class="hd"><h2 id="vtitle"></h2><button class="x" id="vclose" type="button" aria-label="Fermer">×</button></div><div id="vbody"></div></div></div>
 <script id="embedded" type="application/json"></script>
@@ -336,9 +338,10 @@ async function poll(){
     if(s.running){btn.disabled=true;$('#btnVid').classList.add('off');btn.classList.add('spin');bar.style.display='block';bar.firstElementChild.style.width=s.pct+'%';$('#msg').textContent=s.step||'Actualisation…';setTimeout(poll,1000);return}
     btn.disabled=false;btn.classList.remove('spin');bar.style.display='none';$('#btnVid').classList.remove('off');
     if(s.error)$('#msg').textContent='Erreur : '+s.error;
-    else if(s.video&&VIDWAIT){const v=s.video;$('#msg').textContent='';VIDWAIT=false;
+    else if(s.video&&(VIDWAIT||!s.video.validated)&&$('#vdlg').hidden){const v=s.video;$('#msg').textContent='';VIDWAIT=false;
       $('#vtitle').textContent=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`;
-      $('#vbody').innerHTML=(v.items.length?`<table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map(i=>`<tr><td class="l">${esc(i.n)}</td><td class="num">${fmt(i.min)}</td><td class="num">${fmt(i.v30)}</td></tr>`).join('')}</tbody></table>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
+      VRES=v.items;
+      $('#vbody').innerHTML=(v.items.length?`<p class="src" style="margin:0 0 8px">Vérifie et corrige si besoin, puis valide.</p><table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr><td class="l">${esc(i.n)}</td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="min" value="${i.min??''}" aria-label="Prix mini"></td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="v30" value="${i.v30??''}" aria-label="Ventes sur 30 jours"></td></tr>`).join('')}</tbody></table><div class="vft"><button class="btn" id="vok" type="button">Valider</button></div>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
       $('#vdlg').hidden=false;$('#vclose').focus()}
     else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
@@ -356,7 +359,13 @@ function editCell(td){
   i.addEventListener('keydown',e=>{if(e.key==='Enter')save(true);else if(e.key==='Escape')save(false)});
   i.addEventListener('blur',()=>save(true));
 }
-let VIDWAIT=false;
+let VIDWAIT=false,VRES=[];
+document.addEventListener('click',async e=>{if(e.target.id!=='vok')return;
+  const ch=[];document.querySelectorAll('#vbody .vin').forEach(i=>{const it=VRES[+i.dataset.k],f=i.dataset.f,v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));if(v!==(it[f]??null))ch.push({id:it.id,field:f,value:v})});
+  const b=e.target;b.disabled=true;b.textContent='Enregistrement…';
+  try{{const r=await (await fetch('/api/releves?validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ch)})).json();if(!r.ok)throw 0}
+    const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d);$('#vdlg').hidden=true;$('#msg').textContent=ch.length?`${ch.length} correction${ch.length>1?'s':''} enregistrée${ch.length>1?'s':''}.`:''}
+  catch(err){b.disabled=false;b.textContent='Valider';$('#msg').textContent='Enregistrement impossible.'}});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
