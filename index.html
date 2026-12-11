@@ -174,8 +174,8 @@ const perDay=x=>x.v30!=null?x.v30/30:null;
 
 function setData(d){
   DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x);
-  const jobs=[...new Set(d.items.map(x=>x.j))].sort((a,b)=>a.localeCompare(b,'fr'));
-  const cur=$('#job').value||prefs.job||'Façonneur';
+  const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
+  const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
   if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort&&['sc','v'].includes(prefs.sort))$('#sort').value=prefs.sort;
   fillCats(prefs.cat);
