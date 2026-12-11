@@ -232,7 +232,7 @@ function row(x){
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="min" data-id="${x.id}" title="Cliquer pour modifier le prix mini">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
    <td class="num ${mr==null?'':mr>0?'pos':'neg'}" title="Prix mini × 0,98 − coût de craft">${mr==null?'—':(mr>0?'+':'')+fmt(mr)}</td>
-   <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':pj.toLocaleString('fr-FR',{maximumFractionDigits:1})+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
+   <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
