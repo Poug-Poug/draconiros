@@ -43,7 +43,11 @@ def build():
             # trophée mineur dans une recette : le moins cher entre l'acheter et le crafter
             if g in rec and str(rec[g]['type']) == '151':
                 c = craft(g, depth + 1)
-                if c and c['cost'] is not None and (p is None or c['cost'] < p): p, src = c['cost'], 'Craft du trophée'; warn = warn or c['warn']; unv = unv or c['unv']
+                sub = []
+                if c and c['cost'] is not None and (p is None or c['cost'] < p):
+                    p, src = c['cost'], 'Craft du trophée'; unv = unv or c['unv']; impact += c['impact'] * q
+                    sub = [{'n': l['n'], 'u': l['u'], 'cu': l['cu'], 'hb': l['hb']} for l in c['lines'] if l.get('cu') or l.get('hb')] + [x for l in c['lines'] for x in l.get('sub', [])]
+            else: sub = []
             cu = cur(g) if src == 'Prix moyen' else None
             spike = bool(p and cu and cu > SPIKE * p)
             us = usual(g) if src == 'Prix moyen' else None
@@ -53,10 +57,10 @@ def build():
             gnv = src == 'Prix moyen' and nv(g); unv = unv or gnv
             if p is None: ok = False
             else: tot += p * q
-            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None, 'hb': round(us) if surge else None, 'nv': gnv})
+            lines.append({'id': g, 'n': name(g), 'ic': icons.get(g), 'q': q, 'u': round(p) if p else None, 's': src if p else None, 'cu': round(cu) if spike else None, 'hb': round(us) if surge else None, 'nv': gnv, 'sub': sub})
         # alerte seulement si l'écart pèse au moins 10 % du coût du craft
-        warn = warn or (tot > 0 and impact >= 0.1 * tot)
-        memo[i] = {'cost': round(tot) if ok else None, 'lines': lines, 'warn': warn, 'unv': unv}
+        warn = tot > 0 and impact >= 0.1 * tot
+        memo[i] = {'cost': round(tot) if ok else None, 'lines': lines, 'warn': warn, 'unv': unv, 'impact': impact}
         return memo[i]
     out = []
     for i, r in rec.items():

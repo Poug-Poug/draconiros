@@ -101,7 +101,7 @@ tr.it{cursor:pointer}tr.it:hover td{background:#141a24}
 tr.det td{background:#10151d;padding:4px 10px 16px}
 .ing{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px;max-width:860px}
 .ing div{padding:4px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.ing .h{color:var(--mut);font-size:12px;border:0}
-.ing .r{justify-content:flex-end;text-align:right}.ing .ic{width:24px;height:24px}
+.ing .r{justify-content:flex-end;text-align:right}.ing .pr{flex-direction:column;align-items:flex-end;justify-content:center;gap:0}.ing .in>span{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.ing .ic{width:24px;height:24px}
 .warn{color:var(--mid)}.src.warn{color:var(--mid)}.wn{color:var(--mid);cursor:help}
 td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px}
 .edi{width:110px;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--gold);border-radius:8px;padding:0 8px;font-size:16px}
@@ -228,7 +228,7 @@ function row(x){
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
-  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${g.nv?NV+' ':''}${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn" style="display:block">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
