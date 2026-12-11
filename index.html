@@ -30,7 +30,9 @@ header{background:radial-gradient(1200px 400px at 85% -50%,#3a2a0c 0%,transparen
 .sub{color:var(--mut);font-size:14px;margin-top:4px}
 .ref{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #btnRef{background:var(--gold);color:#1a1205;border:0;border-radius:10px;padding:0 20px;height:44px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
-#btnRef:hover{background:var(--gold2)}#btnRef[disabled]{opacity:.6;cursor:wait}
+#btnRef:hover{background:var(--gold2)}
+.vbtn{border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:0 18px;height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.vbtn:hover{background:#2a2212}.vbtn.off{opacity:.5;pointer-events:none}
+.msg ul{margin:4px 0 0;padding-left:18px}#btnRef[disabled]{opacity:.6;cursor:wait}
 #btnRef svg{width:18px;height:18px}.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .stamp{font-size:13px;color:var(--mut)}
 .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;width:180px;display:none}.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
@@ -47,6 +49,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     </div>
     <div class="ref">
       <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
+      <label id="btnVid" class="vbtn"><input id="vfile" type="file" accept="video/*" hidden>Publier une vidéo</label>
       <button id="btnRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Actualiser</button>
     </div>
   </div>
@@ -99,7 +102,7 @@ tr.det td{background:#10151d;padding:4px 10px 16px}
 .ing{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(2,minmax(0,1fr));gap:4px 12px;font-size:14px;max-width:860px}
 .ing div{padding:4px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.ing .h{color:var(--mut);font-size:12px;border:0}
 .ing .r{justify-content:flex-end;text-align:right}.ing .ic{width:24px;height:24px}
-.warn{color:var(--mid)}
+.warn{color:var(--mid)}.src.warn{color:var(--mid)}.wn{color:var(--mid);cursor:help}
 .more{display:block;margin:18px auto 0;background:var(--pan2);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 22px;cursor:pointer}
 .empty{padding:40px 0;color:var(--mut);text-align:center}
 .scroll{overflow-x:auto}
@@ -193,7 +196,7 @@ function filtered(){
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Prix moyen</th><th>Coût de craft</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Calculateur</th>':''}</tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge</th><th class="hm">ROI</th><th>Score</th><th>Prix mini</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Calculateur</th>':''}</tr>`;
 }
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
 function row(x){
@@ -201,8 +204,8 @@ function row(x){
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
+   <td class="num">${x.w?'<span class="wn" title="Une ressource est actuellement bien plus chère que son prix moyen">⚠</span> ':''}${fmt(x.cost)}</td>
    <td class="num">${fmt(x.sale)}</td>
-   <td class="num">${fmt(x.cost)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
    <td class="num hm">${x.roi==null?'—':x.roi+' %'}</td>
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
@@ -211,7 +214,7 @@ function row(x){
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
   if(!open.has(x.id))return r;
-  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${fmt(g.u)}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  const ing=x.ing.map(g=>`<div>${img(g.ic)}${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</div><div class="r num">${fmt(g.u)}${g.cu?`<span class="src warn" style="display:block">actuellement ${fmt(g.cu)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
@@ -293,12 +296,28 @@ async function poll(){
   const btn=$('#btnRef'),bar=$('#bar');
   try{
     const s=await (await fetch('/api/status',{cache:'no-store'})).json();
-    if(s.running){btn.disabled=true;btn.classList.add('spin');bar.style.display='block';bar.firstElementChild.style.width=s.pct+'%';$('#msg').textContent=s.step||'Actualisation…';setTimeout(poll,1000);return}
-    btn.disabled=false;btn.classList.remove('spin');bar.style.display='none';
-    $('#msg').textContent=s.error?'Erreur : '+s.error:'';
+    if(s.running){btn.disabled=true;$('#btnVid').classList.add('off');btn.classList.add('spin');bar.style.display='block';bar.firstElementChild.style.width=s.pct+'%';$('#msg').textContent=s.step||'Actualisation…';setTimeout(poll,1000);return}
+    btn.disabled=false;btn.classList.remove('spin');bar.style.display='none';$('#btnVid').classList.remove('off');
+    if(s.error)$('#msg').textContent='Erreur : '+s.error;
+    else if(s.video&&VIDWAIT){const v=s.video;$('#msg').innerHTML=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`+(v.items.length?'<ul>'+v.items.map(i=>`<li>${esc(i.n)}${i.min!=null?' · prix mini '+fmt(i.min):''}${i.v30!=null?' · '+fmt(i.v30)+' ventes / 30 j':''}</li>`).join('')+'</ul>':'')+(v.unknown.length?`<div>Non reconnus : ${v.unknown.map(esc).join(', ')}</div>`:'');VIDWAIT=false}
+    else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
   }catch(e){$('#msg').textContent='Serveur local injoignable.'}
 }
+let VIDWAIT=false;
+$('#vfile').addEventListener('change',()=>{
+  const f=$('#vfile').files[0]; if(!f)return;
+  if(!LIVE){$('#msg').textContent='La publication de vidéo fonctionne sur le site du serveur.';return}
+  const x=new XMLHttpRequest(),bar=$('#bar');
+  x.open('POST','/api/video'); x.setRequestHeader('Content-Type','application/octet-stream');
+  $('#btnVid').classList.add('off'); bar.style.display='block';
+  x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(100*e.loaded/e.total);bar.firstElementChild.style.width=p+'%';$('#msg').textContent=`Envoi de la vidéo : ${p} %`}};
+  x.onload=()=>{$('#vfile').value='';let r={};try{r=JSON.parse(x.responseText)}catch(e){}
+    if(x.status>=400){$('#btnVid').classList.remove('off');bar.style.display='none';$('#msg').textContent='Erreur : '+(r.error||x.status);return}
+    VIDWAIT=true;poll()};
+  x.onerror=()=>{$('#btnVid').classList.remove('off');bar.style.display='none';$('#msg').textContent='Envoi interrompu.'};
+  x.send(f);
+});
 $('#btnRef').addEventListener('click',async()=>{
   if(!LIVE){$('#msg').textContent='Version en ligne : le bouton Actualiser fonctionne dans l’application lancée sur ton PC.';return}
   await fetch('/api/refresh',{method:'POST'});poll();

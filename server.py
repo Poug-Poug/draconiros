@@ -1,12 +1,39 @@
 """Atelier Draconiros — lance le site en local : python server.py  (puis http://localhost:8765)"""
 import json, os, threading, time, webbrowser, http.server, socketserver, traceback, base64, hmac
 import sources, build
+try:
+    import video
+except Exception: video = None
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get("ATELIER_PORT", 8765)); SERVER = "draconiros"
 HEADLESS = os.environ.get("ATELIER_HEADLESS") == "1"
 HOST = os.environ.get("ATELIER_HOST", "127.0.0.1")
 AUTH = os.environ.get("ATELIER_USER", ""), os.environ.get("ATELIER_PASS", "")
-state = {"running": False, "step": "", "pct": 0, "error": None, "done_at": None}
+state = {"running": False, "step": "", "pct": 0, "error": None, "done_at": None, "video": None}
 def prog(step, pct): state.update(step=step, pct=round(min(max(pct, 0), 1) * 100))
+def analyse_video(path):
+    try:
+        state.update(running=True, error=None, video=None)
+        miz = json.load(open(sources.P("miz.json"), encoding="utf-8"))["rows"]
+        nm = json.load(open(sources.P("names.json"), encoding="utf-8"))
+        names = {video.norm(a["name"]): str(a["gid"]) for a in miz}
+        for i, v in nm.items(): names.setdefault(video.norm(v["name"]), i)
+        found, unknown = video.analyse(path, names, prog)
+        f = sources.P("releves.json")
+        rel = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
+        now = int(time.time())
+        for i, v in found.items(): rel[i] = {**rel.get(i, {}), **v, "at": now}
+        json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
+        prog("Calcul des marges", 1); build.write()
+        byid = {str(a["gid"]): a["name"] for a in miz}
+        state["video"] = {"items": [{"n": byid.get(i, nm.get(i, {}).get("name", i)), **v} for i, v in found.items()], "unknown": unknown}
+        state["done_at"] = time.time()
+    except Exception as e:
+        state["error"] = f"{type(e).__name__}: {e}"; traceback.print_exc()
+    finally:
+        state["running"] = False
+        try: os.remove(path)
+        except OSError: pass
+
 def refresh(full=False):
     try:
         state.update(running=True, error=None)
@@ -47,6 +74,22 @@ class H(http.server.SimpleHTTPRequestHandler):
         if s.path.startswith("/api/refresh"):
             if not state["running"]:
                 threading.Thread(target=refresh, args=("full" in s.path,), daemon=True).start(); state["running"] = True
+            s.send_json(state)
+        elif s.path.startswith("/api/video"):
+            if video is None: return s.send_json({"error": "Lecture vidéo indisponible sur ce serveur"}, 500)
+            if state["running"]: return s.send_json({"error": "Une analyse ou une actualisation est déjà en cours"}, 409)
+            n = int(s.headers.get("Content-Length", 0))
+            if not 0 < n < 4 * 1024 ** 3: return s.send_json({"error": "Fichier vide ou trop gros"}, 400)
+            os.makedirs(sources.P("uploads"), exist_ok=True)
+            path = sources.P(f"uploads/video_{int(time.time())}.mp4")
+            with open(path, "wb") as f:
+                left = n
+                while left > 0:
+                    b = s.rfile.read(min(1 << 20, left))
+                    if not b: break
+                    f.write(b); left -= len(b)
+            state["running"] = True
+            threading.Thread(target=analyse_video, args=(path,), daemon=True).start()
             s.send_json(state)
         elif s.path.startswith("/api/favs"):
             n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"{}")
