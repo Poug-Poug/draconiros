@@ -77,7 +77,7 @@ input[type=number]{width:84px}input[type=search]{width:210px}
   <div class="f"><span>Niveau</span><div class="lv"><input id="lmin" type="number" min="1" max="200" value="1" aria-label="Niveau minimum">–<input id="lmax" type="number" min="1" max="200" value="200" aria-label="Niveau maximum"></div></div>
   <label class="f"><span>Catégorie</span><select id="cat"></select></label>
   <label class="f"><span>Trier par</span><select id="sort">
-    <option value="sc">Score</option><option value="sr">Score réel</option><option value="pj">Ventes / jour</option><option value="v">Popularité</option></select></label>
+    <option value="sc">Score</option><option value="sr">Score réel</option><option value="pj">Ventes / jour</option><option value="v" selected>Popularité</option></select></label>
   <label class="f s"><span>Rechercher</span><input id="q" type="search" placeholder="Nom d'objet…"></label>
 </div></section>
 
@@ -175,10 +175,33 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 #vdlg h2{font:600 18px Sora,Inter,sans-serif;margin:0}
 #vdlg td,#vdlg th{padding:6px}
 .rs{position:relative;padding-left:18px!important}.rs::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--gold),#c9783a);box-shadow:0 0 8px color-mix(in srgb,var(--gold) 45%,transparent)}
+#cart{position:fixed;right:18px;top:96px;width:360px;max-height:calc(100vh - 120px);display:flex;flex-direction:column;background:linear-gradient(180deg,#1b2231,#141a24);border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 60px #000b,0 0 0 1px #f0b5421a;z-index:40;animation:cin .25s ease-out}
+@keyframes cin{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+#cart .ch{display:flex;align-items:center;justify-content:space-between;padding:14px 12px 10px 18px;border-bottom:1px solid var(--line)}
+#cart .ch b{font:600 16px Sora,Inter,sans-serif;display:flex;gap:8px;align-items:center}#cart .ch .nb{background:var(--gold);color:#1a1205;border-radius:20px;font-size:12px;padding:1px 8px}
+#cart .cl{overflow:auto;padding:6px 10px}
+#cart .li{display:grid;grid-template-columns:30px 1fr auto;gap:4px 10px;align-items:center;padding:10px 8px;border-radius:10px}#cart .li:hover{background:#ffffff08}
+#cart .li .ic{width:30px;height:30px;grid-row:span 2}
+#cart .li .nm2{font-weight:500;font-size:14px;line-height:1.2}#cart .li .nm2 small{color:var(--gold2);font-weight:600;margin-left:4px}
+#cart .li .rm{background:none;border:0;color:var(--mut);cursor:pointer;font-size:16px;width:26px;height:26px;border-radius:6px}#cart .li .rm:hover{color:var(--bad);background:#f0566b1a}
+#cart .li .nums{grid-column:2/4;display:flex;gap:6px;font-size:12px}
+#cart .pill{flex:1;border-radius:8px;padding:4px 7px;display:flex;flex-direction:column;gap:1px;font-variant-numeric:tabular-nums}
+#cart .pill span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+#cart .p1{background:#f0566b14;color:#ff98a6}#cart .p2{background:#5b8def17;color:#9cc0ff}#cart .p3{background:#3fcf8e17;color:#7ee6b4}#cart .p3.ng{background:#f0566b1f;color:#ff7d8f}
+#cart .cf{border-top:1px solid var(--line);padding:14px 18px 16px;display:grid;gap:6px;font-variant-numeric:tabular-nums}
+#cart .tr{display:flex;justify-content:space-between;font-size:14px;color:var(--mut)}#cart .tr b{color:var(--ink);font-weight:600}
+#cart .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3fcf8e22,#3fcf8e08);border:1px solid #3fcf8e40}
+#cart .tot.ng{background:linear-gradient(90deg,#f0566b26,#f0566b08);border-color:#f0566b55}
+#cart .tot span{font-weight:600}#cart .tot b{font:700 22px Sora,Inter,sans-serif;color:var(--ok)}#cart .tot.ng b{color:var(--bad)}
+#cart .go{margin-top:8px;width:100%}
+#cart .note{font-size:11px;color:var(--mut)}
+#cart.mini{top:auto;bottom:18px;width:auto;cursor:pointer;animation:none;border-color:#f0b54266}#cart.mini .cl,#cart.mini .cf,#cart.mini #kclose{display:none}#cart.mini .ch{border:0;padding:10px 16px;gap:14px}#cart .mb{display:none;font:700 15px Sora,Inter,sans-serif}#cart.mini .mb{display:block}#cart .mb.ng{color:var(--bad)}#cart .mb.ok{color:var(--ok)}
+@media (max-width:760px){#cart{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:60vh}}
 .vwi{color:#f0a030}.vwr{font-size:12px;color:#f0a030;margin-top:2px}
 .vin{width:120px!important;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;float:right}.vin:focus{border-color:var(--gold)}
 .vft{position:sticky;bottom:-20px;background:var(--pan);padding:14px 0 4px;display:flex;justify-content:flex-end}
 </style>
+<aside id="cart" hidden aria-label="Crafteur"></aside>
 <div id="vdlg" hidden role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="box"><div class="hd"><h2 id="vtitle"></h2><button class="x" id="vclose" type="button" aria-label="Fermer">×</button></div><div id="vbody"></div></div></div>
 <script id="embedded" type="application/json"></script>
 <script>
@@ -191,7 +214,7 @@ const img=(ic,c='ic')=>ic?`<img class="${c}" src="https://api.dofusdb.fr/img/ite
 let DATA=null,BYID={},LIST=[],shown=100,open=new Set(),LIVE=false,VIEW='crafts',FAVS={},CALC=[];
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const prefs=store.get('atelier',{});
-function savePrefs(){store.set('atelier',{job:$('#job').value,lmin:$('#lmin').value,lmax:$('#lmax').value,cat:$('#cat').value,sort:$('#sort').value})}
+function savePrefs(){store.set('atelier',{job:$('#job').value,lmin:$('#lmin').value,lmax:$('#lmax').value,cat:$('#cat').value,sort2:$('#sort').value})}
 async function saveFavs(){store.set('favoris',FAVS);if(LIVE){try{await fetch('/api/favs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(FAVS)})}catch(e){}}}
 const perDay=x=>x.v30!=null?x.v30/30:null;
 const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
@@ -202,7 +225,7 @@ function setData(d){
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
-  if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort&&['sc','sr','pj','v'].includes(prefs.sort))$('#sort').value=prefs.sort;
+  if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort2&&['sc','sr','pj','v'].includes(prefs.sort2))$('#sort').value=prefs.sort2;
   fillCats(prefs.cat);
   const t=new Date(d.generated_at*1000);
   $('#stamp').textContent=`${d.server||'Draconiros'} · prix du ${t.toLocaleDateString('fr-FR')} à ${t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
@@ -268,7 +291,7 @@ function expand(id,q,acc,depth=0){
   }
 }
 function renderCalc(){
-  $('#csel').innerHTML=CALC.map((c,i)=>{const x=BYID[c.id];return x?`<div class="sel">${img(x.ic)}<b>${esc(x.n)}<span class="src">Niv. ${x.l} · ${esc(x.j)}</span></b><input type="number" min="1" value="${c.q}" data-cq="${i}" aria-label="Quantité"><button class="x" type="button" data-cx="${i}" aria-label="Retirer">×</button></div>`:''}).join('');
+  $('#csel').innerHTML=CALC.map((c,i)=>{const x=BYID[c.id];return x?`<div class="sel"><button class="star" type="button" data-cs="${c.id}" aria-pressed="${!!FAVS[c.id]}" aria-label="Favori">${FAVS[c.id]?'★':'☆'}</button>${img(x.ic)}<b>${esc(x.n)}<span class="src">Niv. ${x.l} · ${esc(x.j)}</span></b><input type="number" min="1" value="${c.q}" data-cq="${i}" aria-label="Quantité"><button class="x" type="button" data-cx="${i}" aria-label="Retirer">×</button></div>`:''}).join('');
   $('#cempty').hidden=CALC.length>0;
   const acc={}; CALC.forEach(c=>expand(c.id,c.q,acc));
   $('#cres').innerHTML=Object.values(acc).sort((a,b)=>b.q-a.q).map(r=>`<tr><td class="l"><div class="nm" style="font-weight:500">${img(r.ic)}${esc(r.n)}</div></td><td class="num">${fmt(r.q)}</td></tr>`).join('');
@@ -301,7 +324,7 @@ function setView(v){
   VIEW=v; ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
   $('#ctl').hidden=v==='calc'; $('#v-table').hidden=v==='calc'; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc';
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  rerender();
+  rerender(); if(typeof renderCart==='function'&&window.CARTREADY)renderCart();
 }
 ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc'].includes(h)&&h!==VIEW)setView(h)});
@@ -314,7 +337,7 @@ $('#tb').addEventListener('click',e=>{
   if(st){const id=+st.dataset.star;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();render();return}
   const fa=e.target.closest('[data-fadd]');
   if(fa){const id=+fa.dataset.fadd,q=Math.max(1,+(document.querySelector(`[data-fq="${id}"]`)||{}).value||1),c=CALC.find(c=>c.id===id);
-    c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);fa.textContent='Ajouté ✓';fa.classList.add('done');setTimeout(()=>{fa.textContent='Ajouter';fa.classList.remove('done')},1400);return}
+    c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);CARTOPEN=true;CARTMINI=false;renderCart();cartAutoMini();fa.textContent='Ajouté ✓';fa.classList.add('done');setTimeout(()=>{fa.textContent='Ajouter';fa.classList.remove('done')},1400);return}
   if(e.target.closest('input'))return;
   const ed=e.target.closest('td.ed');
   if(ed){editCell(ed);return}
@@ -334,7 +357,8 @@ $('#cn').addEventListener('keydown',e=>{if(e.key==='Enter')addCalc()});
 $('#clist').addEventListener('mousedown',e=>{const o=e.target.closest('.opt');if(o){e.preventDefault();pick(+o.dataset.i)}});
 document.addEventListener('click',e=>{if(!e.target.closest('#cq,#clist'))$('#clist').hidden=true});
 $('#csel').addEventListener('change',e=>{const i=e.target.closest('[data-cq]');if(i){CALC[+i.dataset.cq].q=Math.max(1,+i.value||1);renderCalc()}});
-$('#csel').addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(b){CALC.splice(+b.dataset.cx,1);renderCalc()}});
+$('#csel').addEventListener('click',e=>{const st=e.target.closest('[data-cs]');if(st){const id=+st.dataset.cs;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();renderCalc();return}
+  const b=e.target.closest('[data-cx]');if(b){CALC.splice(+b.dataset.cx,1);renderCalc()}});
 
 async function poll(){
   const btn=$('#btnRef'),bar=$('#bar');
@@ -371,6 +395,35 @@ document.addEventListener('click',async e=>{if(e.target.id!=='vok')return;
   try{{const r=await (await fetch('/api/releves?validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ch)})).json();if(!r.ok)throw 0}
     const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d);$('#vdlg').hidden=true;$('#msg').textContent=ch.length?`${ch.length} correction${ch.length>1?'s':''} enregistrée${ch.length>1?'s':''}.`:''}
   catch(err){b.disabled=false;b.textContent='Valider';$('#msg').textContent='Enregistrement impossible.'}});
+
+let CARTOPEN=false; window.CARTREADY=true;
+function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
+function renderCart(){
+  const el=$('#cart');
+  if(!CARTOPEN||VIEW==='calc'||!CALC.length||!DATA){el.hidden=true;return}
+  let tc=0,ts=0,ok=true;
+  const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
+    const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
+    if(cost==null||sale==null)ok=false;else{tc+=cost;ts+=sale}
+    return `<div class="li">${img(x.ic)}<div class="nm2">${esc(x.n)}<small>× ${c.q}</small></div><button class="rm" type="button" data-kx="${i}" aria-label="Retirer">×</button>
+      <div class="nums"><div class="pill p1"><span>Coût</span>${fmt(cost)}</div><div class="pill p2"><span>Vente ${sv?sv.t:''}</span>${fmt(sale)}</div><div class="pill p3${ben!=null&&ben<0?' ng':''}"><span>Bénéfice</span>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</div></div></div>`}).join('');
+  const tb=Math.round(ts*0.98-tc);
+  el.innerHTML=`<div class="ch"><b>Crafteur <span class="nb">${CALC.length}</span></b><span class="mb ${tb<0?'ng':'ok'}">${(tb>0?'+':'')+fmt(tb)}</span><button class="x" type="button" id="kclose" aria-label="Fermer">×</button></div>
+   <div class="cl">${lines}</div>
+   <div class="cf"><div class="tr">Coût total<b>${fmt(tc)}</b></div><div class="tr">Vente totale<b>${fmt(ts)}</b></div>
+   <div class="tot${tb<0?' ng':''}"><span>Bénéfice</span><b>${(tb>0?'+':'')+fmt(tb)}</b></div>
+   <div class="note">Vente au prix mini relevé, sinon au prix moyen · taxe HDV 2 % déduite${ok?'':' · certains objets sans prix ne sont pas comptés'}</div>
+   <button class="btn go" type="button" id="kgo">Ouvrir le Crafteur</button></div>`;
+  el.hidden=false; el.classList.toggle('mini',CARTMINI);
+}
+let CARTMINI=false,CARTT=null;
+function cartAutoMini(){clearTimeout(CARTT);CARTT=setTimeout(()=>{if(!$('#cart').matches(':hover')){CARTMINI=true;renderCart()}else cartAutoMini()},3000)}
+$('#cart').addEventListener('mouseleave',()=>{if(!CARTMINI)cartAutoMini()});
+$('#cart').addEventListener('click',e=>{
+  if(CARTMINI){CARTMINI=false;renderCart();return}
+  const r=e.target.closest('[data-kx]');if(r){CALC.splice(+r.dataset.kx,1);store.set('calc',CALC);renderCart();return}
+  if(e.target.closest('#kclose')){CARTOPEN=false;renderCart();return}
+  if(e.target.closest('#kgo')){CARTOPEN=false;renderCart();setView('calc')}});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
