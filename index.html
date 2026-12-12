@@ -174,6 +174,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 #vdlg .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 #vdlg h2{font:600 18px Sora,Inter,sans-serif;margin:0}
 #vdlg td,#vdlg th{padding:6px}
+.vwi{color:#f0a030}.vwr{font-size:12px;color:#f0a030;margin-top:2px}
 .vin{width:120px!important;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;float:right}.vin:focus{border-color:var(--gold)}
 .vft{position:sticky;bottom:-20px;background:var(--pan);padding:14px 0 4px;display:flex;justify-content:flex-end}
 </style>
@@ -341,7 +342,7 @@ async function poll(){
     else if(s.video&&(VIDWAIT||!s.video.validated)&&$('#vdlg').hidden){const v=s.video;$('#msg').textContent='';VIDWAIT=false;
       $('#vtitle').textContent=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`;
       VRES=v.items;
-      $('#vbody').innerHTML=(v.items.length?`<p class="src" style="margin:0 0 8px">Vérifie et corrige si besoin, puis valide.</p><table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr><td class="l">${esc(i.n)}</td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="min" value="${i.min??''}" aria-label="Prix mini"></td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="v30" value="${i.v30??''}" aria-label="Ventes sur 30 jours"></td></tr>`).join('')}</tbody></table><div class="vft"><button class="btn" id="vok" type="button">Valider</button></div>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
+      $('#vbody').innerHTML=(v.items.length?`<p class="src" style="margin:0 0 8px">Vérifie et corrige si besoin, puis valide.</p><table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr${i.w?' class="vw"':''}><td class="l">${i.w?`<span class="vwi" title="${esc(i.w.join(' · '))}">⚠</span> `:''}${esc(i.n)}${i.w?`<div class="vwr">${esc(i.w.join(' · '))}</div>`:''}</td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="min" value="${i.min??''}" aria-label="Prix mini"></td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="v30" value="${i.v30??''}" aria-label="Ventes sur 30 jours"></td></tr>`).join('')}</tbody></table><div class="vft"><button class="btn" id="vok" type="button">Valider</button></div>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
       $('#vdlg').hidden=false;$('#vclose').focus()}
     else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
@@ -361,7 +362,7 @@ function editCell(td){
 }
 let VIDWAIT=false,VRES=[];
 document.addEventListener('click',async e=>{if(e.target.id!=='vok')return;
-  const ch=[];document.querySelectorAll('#vbody .vin').forEach(i=>{const it=VRES[+i.dataset.k],f=i.dataset.f,v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));if(v!==(it[f]??null))ch.push({id:it.id,field:f,value:v})});
+  const ch=[];document.querySelectorAll('#vbody .vin').forEach(i=>{const it=VRES[+i.dataset.k],f=i.dataset.f,v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));if(v!==(it[f]??null)||(it.nosave||[]).includes(f))ch.push({id:it.id,field:f,value:v})});
   const b=e.target;b.disabled=true;b.textContent='Enregistrement…';
   try{{const r=await (await fetch('/api/releves?validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ch)})).json();if(!r.ok)throw 0}
     const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d);$('#vdlg').hidden=true;$('#msg').textContent=ch.length?`${ch.length} correction${ch.length>1?'s':''} enregistrée${ch.length>1?'s':''}.`:''}

@@ -1,7 +1,7 @@
 # Projet Docker déployé sur le VPS (le mot de passe est défini dans les variables du projet, pas ici)
 services:
   atelier:
-    image: python:3.12-alpine
+    image: python:3.12-slim
     container_name: atelier-draconiros
     restart: unless-stopped
     working_dir: /app

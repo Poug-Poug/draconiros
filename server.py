@@ -2,8 +2,10 @@
 import json, os, threading, time, webbrowser, http.server, socketserver, traceback, base64, hmac
 import sources, build
 try:
-    import video
-except Exception: video = None
+    import video2 as video          # lecteur v2 (OpenCV)
+except Exception:
+    try: import video                # lecteur v1 (secours)
+    except Exception: video = None
 HERE = os.path.dirname(os.path.abspath(__file__)); PORT = int(os.environ.get("ATELIER_PORT", 8765)); SERVER = "draconiros"
 HEADLESS = os.environ.get("ATELIER_HEADLESS") == "1"
 HOST = os.environ.get("ATELIER_HOST", "127.0.0.1")
@@ -17,22 +19,34 @@ def analyse_video(path):
         nm = json.load(open(sources.P("names.json"), encoding="utf-8"))
         names = {video.norm(a["name"]): str(a["gid"]) for a in miz}
         for i, v in nm.items(): names.setdefault(video.norm(v["name"]), i)
-        found, unknown = video.analyse(path, names, prog)
+        res = video.analyse(path, names, prog)
+        found, doubts, unknown = res if len(res) == 3 else (res[0], {}, res[1])
+        avg = {str(a["gid"]): (a.get("game") or {}).get("avg") for a in miz}
+        for i, v in found.items():
+            a = avg.get(i)
+            if a and v.get("min") and not 0.5 <= v["min"] / a <= 2:
+                doubts.setdefault(i, []).append(f"Prix mini loin du prix moyen ({round(a):,} k)".replace(",", " "))
         f = sources.P("releves.json")
         rel = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {}
-        now = int(time.time())
-        for i, v in found.items(): rel[i] = {**rel.get(i, {}), **v, "at": now}
+        now = int(time.time()); nosave = {}
+        for i, v in found.items():
+            v = dict(v)
+            # « 0 vente ? » n'est qu'une proposition : enregistrée seulement à la validation
+            if v.get("v30") == 0 and any(d.startswith("Pas de cours") for d in doubts.get(i, [])):
+                v.pop("v30"); nosave[i] = ["v30"]
+            if v: rel[i] = {**rel.get(i, {}), **v, "at": now}
         json.dump(rel, open(f, "w", encoding="utf-8"), ensure_ascii=False)
         prog("Calcul des marges", 1); build.write()
         byid = {str(a["gid"]): a["name"] for a in miz}
-        state["video"] = {"items": [{"id": i, "n": byid.get(i, nm.get(i, {}).get("name", i)), **v} for i, v in found.items()], "unknown": unknown, "at": now, "validated": False}
+        state["video"] = {"items": sorted([{"id": i, "n": byid.get(i, nm.get(i, {}).get("name", i)), **v, **({"w": doubts[i]} if doubts.get(i) else {}), **({"nosave": nosave[i]} if i in nosave else {})} for i, v in found.items()], key=lambda x: (not x.get("w"), x["n"])), "unknown": unknown, "at": now, "validated": False}
         json.dump(state["video"], open(sources.P("last_video.json"), "w", encoding="utf-8"), ensure_ascii=False)
         state["done_at"] = time.time()
     except Exception as e:
         state["error"] = f"{type(e).__name__}: {e}"; traceback.print_exc()
     finally:
         state["running"] = False
-        try: os.remove(path)
+        # copie de la dernière vidéo, pour pouvoir vérifier les résultats
+        try: os.replace(path, sources.P("uploads/last.mp4"))
         except OSError: pass
 
 def refresh(full=False):
@@ -73,6 +87,12 @@ class H(http.server.SimpleHTTPRequestHandler):
             f = sources.P("favoris.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {})
         elif s.path.startswith("/api/crafts"):
             f = sources.P("crafts.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])
+        elif s.path.startswith("/api/lastvideo"):
+            f = sources.P("uploads/last.mp4")
+            if not os.path.exists(f) or state["running"]: return s.send_json({"error": "Aucune vidéo"}, 404)
+            s.send_response(200); s.send_header("Content-Type", "video/mp4"); s.send_header("Content-Length", str(os.path.getsize(f))); s.end_headers()
+            with open(f, "rb") as fh:
+                while b := fh.read(1 << 20): s.wfile.write(b)
         else: super().do_GET()
     def do_POST(s):
         if not s.authed(): return
@@ -86,6 +106,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             n = int(s.headers.get("Content-Length", 0))
             if not 0 < n < 4 * 1024 ** 3: return s.send_json({"error": "Fichier vide ou trop gros"}, 400)
             os.makedirs(sources.P("uploads"), exist_ok=True)
+            for old in os.listdir(sources.P("uploads")): os.remove(sources.P("uploads/" + old))
             path = sources.P(f"uploads/video_{int(time.time())}.mp4")
             with open(path, "wb") as f:
                 left = n
@@ -161,7 +182,8 @@ if __name__ == "__main__":
     # vidéos laissées par une analyse interrompue (redémarrage, plantage)
     up = sources.P("uploads")
     if os.path.isdir(up):
-        for f in os.listdir(up): os.remove(os.path.join(up, f))
+        for f in os.listdir(up):
+            if f != "last.mp4": os.remove(os.path.join(up, f))
     if not os.path.exists(sources.P("data.json")): threading.Thread(target=refresh, daemon=True).start()
     socketserver.ThreadingTCPServer.allow_reuse_address = True
     with socketserver.ThreadingTCPServer((HOST, PORT), H) as srv:

@@ -5,9 +5,12 @@ APP, DATA = "/app", "/app/data"
 os.makedirs(DATA, exist_ok=True)
 # outils de lecture vidéo (installés une seule fois par conteneur)
 if not shutil.which("tesseract"):
-    subprocess.run(["apk", "add", "--no-cache", "-q", "ffmpeg", "tesseract-ocr", "tesseract-ocr-data-fra"], check=False)
-try: import PIL  # noqa
-except ImportError: subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "pillow"], check=False)
+    if shutil.which("apt-get"):   # image Debian (python:3.12-slim)
+        subprocess.run("apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ffmpeg tesseract-ocr tesseract-ocr-fra && rm -rf /var/lib/apt/lists/*", shell=True, check=False)
+    else:                         # image Alpine
+        subprocess.run(["apk", "add", "--no-cache", "-q", "ffmpeg", "tesseract-ocr", "tesseract-ocr-data-fra"], check=False)
+need = [m for m, mod in (("pillow", "PIL"), ("numpy", "numpy"), ("opencv-python-headless", "cv2")) if not __import__("importlib.util").util.find_spec(mod)]
+if need: subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", *need], check=False)
 t = tarfile.open(fileobj=io.BytesIO(urllib.request.urlopen(URL, timeout=120).read()))
 t.extractall("/tmp/src", filter="data")
 src = os.path.join("/tmp/src", os.listdir("/tmp/src")[0])
