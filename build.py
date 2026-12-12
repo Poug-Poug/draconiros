@@ -93,9 +93,9 @@ def perco(avg):
         if W <= 0: continue
         tier = min(200, max(20, math.ceil(z['l'] / 20) * 20)); pot = avg(str(POT[tier]))
         full = PODS * V / W; net = full - (pot or 0)
-        for d in drops: d['k'] = round(PODS * d['k'] / W)          # kamas apportés par cette ressource dans un percepteur plein
+        for d in drops: d['q'] = round(PODS * d['p'] / 100 / W, 1); d['k'] = round(PODS * d['k'] / W)   # quantité et kamas dans un percepteur plein
         drops.sort(key=lambda d: -d['k'])
-        out.append({'id': z['id'], 'n': z['n'], 'a': z['a'], 'l': z['l'], 'tier': tier, 'pot': round(pot) if pot else None,
+        out.append({'id': z['id'], 'n': z['n'], 'a': z['a'], 'l': z['l'], 'tier': tier, 'pid': POT[tier], 'pot': round(pot) if pot else None,
                     'full': round(full), 'net': round(net), 'kill': round(PODS / W), 'sc': round(net / math.sqrt(pot), 1) if pot else None,
                     'drops': drops[:12]})
     return out

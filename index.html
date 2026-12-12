@@ -156,12 +156,10 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 <section class="wrap" id="v-perco" hidden>
   <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; donjons, boss et archimonstres exclus.</div>
   <div class="row pctl">
-    <div class="f"><span>Tranche de niveau</span><select id="ptier" aria-label="Tranche de niveau"></select></div>
-    <div class="f"><span>Région</span><select id="parea" aria-label="Région"></select></div>
+    <div class="f"><span>Niveau de zone</span><div class="lv"><select id="pmin" aria-label="Niveau minimum"></select><span>–</span><select id="pmax" aria-label="Niveau maximum"></select></div></div>
     <div class="f s"><span>Rechercher</span><input type="search" id="pq" placeholder="Zone ou ressource…" autocomplete="off"></div>
-    <div class="f"><span>Trier par</span><select id="psort" aria-label="Trier par"><option value="sc">Score</option><option value="net">Bénéfice</option><option value="full">Valeur pleine</option></select></div>
   </div>
-  <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Bénéfice</th><th>Score</th><th>Combats</th></tr></thead><tbody id="pb"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Combats</th></tr></thead><tbody id="pb"></tbody></table></div>
   <div class="empty" id="pempty" hidden>Aucune zone ne correspond.</div>
 </section>
 <style>
@@ -172,6 +170,10 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .pdrops{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr));gap:2px 14px;font-size:14px;max-width:880px}
 .pdrops div{padding:5px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.pdrops .h{color:var(--mut);font-size:12px;border:0}
 .pdrops div:not(:nth-child(4n+1)){justify-content:flex-end;font-variant-numeric:tabular-nums}
+.pdrops.p5{grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(0,1fr));max-width:1000px}.pdrops.p5 div{justify-content:flex-start}.pdrops.p5 div:not(:nth-child(5n+1)){justify-content:flex-end}
+.potb{background:none;border:1px solid transparent;border-radius:8px;padding:4px 6px;cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center}.potb:hover{border-color:#f0b54266;background:#f0b5420d}.potb[aria-expanded=true]{border-color:var(--gold)}
+.potd{display:grid;gap:8px}.pth{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.pth span{color:var(--mut);margin-left:14px}.pth span b{color:var(--ink)}
+#v-perco .sx .ddb{min-width:90px}
 </style>
 <section class="wrap" id="v-calc" hidden>
   <div class="add">
@@ -527,28 +529,39 @@ $('#cart').addEventListener('click',e=>{
   if(e.target.closest('#kgo')){CARTOPEN=false;renderCart();setView('calc')}});
 
 // ---------- Percepteurs ----------
-let POPEN=new Set();
+let POPEN=new Set(), PPOT=new Set();
+const PLV=[1,20,40,60,80,100,120,140,160,180,200];
 function fillPerco(){
-  const P=(DATA&&DATA.perco)||[];
-  const tiers=[...new Set(P.map(z=>z.tier))].sort((a,b)=>a-b);
-  $('#ptier').innerHTML='<option value="">Toutes</option>'+tiers.map(t=>`<option value="${t}">${t-19}–${t}</option>`).join('');
-  const areas=[...new Set(P.map(z=>z.a).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
-  $('#parea').innerHTML='<option value="">Toutes</option>'+areas.map(a=>`<option>${esc(a)}</option>`).join('');
+  if($('#pmin').options.length)return;
+  $('#pmin').innerHTML=PLV.map(v=>`<option${v===1?' selected':''}>${v}</option>`).join('');
+  $('#pmax').innerHTML=PLV.map(v=>`<option${v===200?' selected':''}>${v}</option>`).join('');
+}
+const COPYI='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
+const cpb=n=>`<button class="cp mi" type="button" data-cp="${esc(n)}" title="Copier le nom" aria-label="Copier « ${esc(n)} »">${COPYI}</button>`;
+function potDetail(z){
+  const x=BYID[z.pid];
+  if(!x)return `<div class="pdrops"><div>Recette de la potion introuvable.</div></div>`;
+  return `<div class="potd"><div class="pth">${img(x.ic)}<b>${esc(x.n)}</b>${cpb(x.n)}<span>Prix moyen HDV <b>${fmt(x.sale)}</b></span><span>Coût de craft <b>${fmt(x.cost)}</b></span></div>
+   <div class="pdrops"><div class="h">Ingrédient</div><div class="h">Quantité</div><div class="h">Prix unitaire</div><div class="h">Total</div>
+   ${x.ing.map(g=>`<div>${img(g.ic)}${esc(g.n)}${cpb(g.n)}${g.cu||g.hb||g.nv?' <span title="Prix à vérifier">⚠</span>':''}</div><div>${g.q}</div><div>${fmt(g.u)}</div><div>${g.u!=null?fmt(g.u*g.q):'—'}</div>`).join('')}</div></div>`;
 }
 function renderPerco(){
-  const P=(DATA&&DATA.perco)||[], t=$('#ptier').value, a=$('#parea').value, q=$('#pq').value.trim().toLowerCase(), k=$('#psort').value;
-  const L=P.filter(z=>(!t||z.tier==t)&&(!a||z.a===a)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
-    .sort((x,y)=>(y[k]??-1e15)-(x[k]??-1e15));
+  const P=(DATA&&DATA.perco)||[], lo=+$('#pmin').value||1, hi=+$('#pmax').value||200, q=$('#pq').value.trim().toLowerCase();
+  const L=P.filter(z=>z.l>=Math.min(lo,hi)&&z.l<=Math.max(lo,hi)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
+    .sort((x,y)=>(y.full??-1e15)-(x.full??-1e15));
   $('#pempty').hidden=!!L.length;
+  const nf1=v=>v==null?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
   $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}<small>${esc(z.a)}</small></div></td>
-    <td class="num">${z.l}</td><td class="num"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</td><td class="num">${fmt(z.full)}</td>
-    <td class="num ${z.net>0?'pos':'neg'}">${(z.net>0?'+':'')+fmt(z.net)}</td><td class="num sc">${z.sc==null?'—':z.sc.toLocaleString('fr-FR')}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
-    (POPEN.has(z.id)?`<tr class="det"><td colspan="7"><div class="pdrops"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Part du percepteur</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}<button class="cp mi" type="button" data-cp="${esc(d.n)}" title="Copier le nom" aria-label="Copier « ${esc(d.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button></div><div>${d.p.toLocaleString('fr-FR')} %</div><div>${fmt(d.u)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
+    <td class="num">${z.l}</td><td class="num"><button class="potb" type="button" data-pot="${z.id}" aria-expanded="${PPOT.has(z.id)}" title="Voir la recette de la potion"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</button></td>
+    <td class="num sc">${fmt(z.full)}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
+    (PPOT.has(z.id)?`<tr class="det"><td colspan="5">${potDetail(z)}</td></tr>`:'')+
+    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${d.p.toLocaleString('fr-FR')} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
 }
 $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
+  const pt=e.target.closest('[data-pot]');if(pt){const id=+pt.dataset.pot;PPOT.has(id)?PPOT.delete(id):PPOT.add(id);renderPerco();return}
   const r=e.target.closest('[data-pz]');if(!r)return;const id=+r.dataset.pz;POPEN.has(id)?POPEN.delete(id):POPEN.add(id);renderPerco()});
-['#ptier','#parea','#psort'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
-['#ptier','#parea','#psort'].forEach(s=>makeDD($(s)));
+['#pmin','#pmax'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
+fillPerco();['#pmin','#pmax'].forEach(s=>makeDD($(s)));
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
