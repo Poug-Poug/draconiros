@@ -77,7 +77,7 @@ input[type=number]{width:84px}input[type=search]{width:210px}
   <div class="f"><span>Niveau</span><div class="lv"><input id="lmin" type="number" min="1" max="200" value="1" aria-label="Niveau minimum">–<input id="lmax" type="number" min="1" max="200" value="200" aria-label="Niveau maximum"></div></div>
   <label class="f"><span>Catégorie</span><select id="cat"></select></label>
   <label class="f"><span>Trier par</span><select id="sort">
-    <option value="sc">Score</option><option value="v">Popularité</option></select></label>
+    <option value="sc">Score</option><option value="sr">Score réel</option><option value="pj">Ventes / jour</option><option value="v">Popularité</option></select></label>
   <label class="f s"><span>Rechercher</span><input id="q" type="search" placeholder="Nom d'objet…"></label>
 </div></section>
 
@@ -165,7 +165,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 .fine{padding:0 0 24px;font-size:13px}
 </style>
 <footer id="foot"><div class="wrap">
-  <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge estimée = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Marge réelle = prix mini × 0,98 − coût de craft. Score = marge ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : vues des stuffs Huzounet qui utilisent l'objet.</p>
+  <p class="fine" style="padding-top:20px">Prix moyens du jeu relevés par MizanBot. Marge estimée = prix moyen × 0,98 (taxe HDV 2 %) − coût de craft. Marge réelle = prix mini × 0,98 − coût de craft. Score = marge estimée ÷ √coût. Score réel = marge réelle ÷ √coût. Prix mini et ventes : tes relevés vidéo. Recettes et images : DofusDB. Popularité : vues des stuffs Huzounet qui utilisent l'objet.</p>
 </div></footer>
 
 <style>
@@ -193,13 +193,15 @@ const prefs=store.get('atelier',{});
 function savePrefs(){store.set('atelier',{job:$('#job').value,lmin:$('#lmin').value,lmax:$('#lmax').value,cat:$('#cat').value,sort:$('#sort').value})}
 async function saveFavs(){store.set('favoris',FAVS);if(LIVE){try{await fetch('/api/favs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(FAVS)})}catch(e){}}}
 const perDay=x=>x.v30!=null?x.v30/30:null;
+const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
+const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
   DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x);
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
-  if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort&&['sc','v'].includes(prefs.sort))$('#sort').value=prefs.sort;
+  if(prefs.lmin)$('#lmin').value=prefs.lmin; if(prefs.lmax)$('#lmax').value=prefs.lmax; if(prefs.sort&&['sc','sr','pj','v'].includes(prefs.sort))$('#sort').value=prefs.sort;
   fillCats(prefs.cat);
   const t=new Date(d.generated_at*1000);
   $('#stamp').textContent=`${d.server||'Draconiros'} · prix du ${t.toLocaleDateString('fr-FR')} à ${t.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`;
@@ -215,18 +217,18 @@ function filtered(){
   const j=$('#job').value,c=$('#cat').value,q=$('#q').value.trim().toLowerCase();
   let a=+$('#lmin').value||1,b=+$('#lmax').value||200; if(a>b)[a,b]=[b,a];
   const k=$('#sort').value, fav=VIEW==='favoris';
-  const key=x=>k==='pj'?perDay(x):x[k];
+  const key=x=>k==='pj'?perDay(x):k==='sr'?sReal(x):x[k];
   return DATA.items.filter(x=>(!fav||FAVS[x.id])&&x.j===j&&x.l>=a&&x.l<=b&&(!c||x.t===c)&&(!q||x.n.toLowerCase().includes(q))&&x.cost!=null&&x.sale!=null)
     .sort((x,y)=>k==='l'?x.l-y.l:(key(y)??-1e15)-(key(x)??-1e15));
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th>Prix mini</th><th>Marge réelle</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th>Prix mini</th><th>Marge réelle</th><th>Score réel</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
 }
 const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
 function row(x){
-  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?11:10, mr=x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
+  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?12:11, mr=mReal(x), sr=sReal(x);
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
@@ -236,6 +238,7 @@ function row(x){
    <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="min" data-id="${x.id}" title="Cliquer pour modifier le prix mini">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
    <td class="num ${mr==null?'':mr>0?'pos':'neg'}" title="Prix mini × 0,98 − coût de craft">${mr==null?'—':(mr>0?'+':'')+fmt(mr)}</td>
+   <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':sr.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
