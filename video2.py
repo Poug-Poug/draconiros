@@ -15,9 +15,9 @@ def norm(t):
 # zones relatives au coin haut-gauche du modèle (pixels à l'échelle de référence)
 MARKET = {"name": (-165, 34, 150, 50), "vend": (230, 99, 340, 113),
           "t24": (-226, 100, -188, 112), "t30": (-183, 100, -153, 112), "t360": (-148, 100, -112, 112)}
-POPUP = {"name": (-118, -78, 20, -65), "lot": (-122, 1, -104, 14), "price": (-44, 1, -14, 14), "wide": (-80, 1, -14, 14)}
+POPUP = {"head": (-118, -112, 30, -44), "name": (-118, -78, 20, -65), "lot": (-122, 1, -104, 14), "price": (-44, 1, -14, 14), "wide": (-80, 1, -14, 14)}
 
-def tess(img, digits=False, white=False, up=4.0):
+def tess(img, digits=False, white=False, up=4.0, psm=7):
     """OCR d'une petite zone (une seule ligne). white : ne garder que le texte blanc (noms, prix)."""
     g = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) if img.ndim == 3 else img
     if white:
@@ -27,7 +27,7 @@ def tess(img, digits=False, white=False, up=4.0):
         g = 255 - cv2.resize(g, None, fx=up, fy=up, interpolation=cv2.INTER_CUBIC)
     g = cv2.copyMakeBorder(g, 14, 14, 14, 14, cv2.BORDER_CONSTANT, value=255)
     with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f: cv2.imwrite(f.name, g)
-    cmd = ["nice", "-n", "19", "tesseract", f.name, "-", "--psm", "7", "-c", "tessedit_do_invert=0"]
+    cmd = ["nice", "-n", "19", "tesseract", f.name, "-", "--psm", str(psm), "-c", "tessedit_do_invert=0"]
     cmd += ["-c", "tessedit_char_whitelist=0123456789 "] if digits else ["-l", "fra"]
     r = subprocess.run(cmd, capture_output=True, text=True, env=ENV); os.remove(f.name)
     return r.stdout.strip()
@@ -59,6 +59,15 @@ class Reader:
         X0, Y0, X1, Y1 = int(x + x0 * s), int(y + y0 * s), int(x + x1 * s), int(y + y1 * s)
         if X0 < 0 or Y0 < 0 or X1 > im.shape[1] or Y1 > im.shape[0]: return None
         return im[Y0:Y1, X0:X1]
+
+    def popup_name(self, c):
+        """Nom de l'objet = ligne juste au-dessus de « Niv. … » (une ligne « Panoplie … » peut décaler l'en-tête)."""
+        key = ("head", cv2.resize(cv2.cvtColor(c["head"], cv2.COLOR_BGR2GRAY), (32, 12)).tobytes())
+        if key not in self.cache:
+            lines = [l.strip() for l in tess(c["head"], white=True, up=max(1.5, 4.0 / self.s), psm=6).splitlines() if l.strip()]
+            k = next((i for i, l in enumerate(lines) if re.match(r"^\W{0,3}N[il1]v", l)), None)
+            self.cache[key] = lines[k - 1] if k else self.ocr(c["name"], white=True)
+        return self.cache[key]
 
     def ocr(self, c, digits=False, white=False):
         """OCR avec mémoire : une zone identique à une zone déjà lue n'est pas relue."""
@@ -97,8 +106,9 @@ class Reader:
                     if v is None or conf < 0.6:
                         p = self.ocr(c["price"], digits=True).replace(" ", "")
                         v = int(p) if p.isdigit() else None
-                    if v: out.append((self.ocr(c["name"], white=True), "min", v))
-                    out.append((self.ocr(c["name"], white=True), "seen", 1))
+                    nm = self.popup_name(c)
+                    if v: out.append((nm, "min", v))
+                    out.append((nm, "seen", 1))
         return out
 
 def detect_scale(path):
@@ -137,7 +147,9 @@ def analyse(path, names, prog=lambda *a: None, fps=2):
     def match(n):
         n = norm(n)
         if n in names: return names[n]
-        m = difflib.get_close_matches(n, keys, 1, 0.85) or difflib.get_close_matches(n, keys, 1, 0.75)
+        n = re.sub(r"(\s+\S)+$", "", n).strip()
+        if n in names: return names[n]
+        m = difflib.get_close_matches(n, keys, 1, 0.85)
         return names[m[0]] if m else None
     votes = collections.defaultdict(collections.Counter); unknown = collections.Counter(); seen = set(); mkt = set()
     last = (None, -10 ** 9)                     # dernier objet vu dans la fenêtre d'achat
