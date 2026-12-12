@@ -281,7 +281,7 @@ function row(x){
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
-  DDS.forEach(d=>d.sync());
+  DDS.forEach(d=>d.sync()); if(window.CARTREADY)renderCart();
   if(!DATA)return;
   if(VIEW==='calc'){renderCalc();return}
   head(); LIST=filtered();
@@ -361,7 +361,7 @@ function setView(v){
   VIEW=v; ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
   $('#ctl').hidden=v==='calc'; $('#v-table').hidden=v==='calc'; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc';
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
-  rerender(); if(typeof renderCart==='function'&&window.CARTREADY)renderCart();
+  rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
 ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc'].includes(h)&&h!==VIEW)setView(h)});
