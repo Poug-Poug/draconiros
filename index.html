@@ -223,12 +223,12 @@ function filtered(){
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th>Prix mini</th><th>Marge réelle</th><th>Score réel</th><th>Ventes / jour</th><th class="hm">Popularité</th>${fav?'<th>Crafteur</th>':''}</tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th>Prix mini</th><th>Marge réelle</th><th>Score réel</th><th>Ventes / jour</th><th class="hm">Popularité</th><th>Crafteur</th></tr>`;
 }
 const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
 function row(x){
-  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=fav?12:11, mr=mReal(x), sr=sReal(x);
+  const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=12, mr=mReal(x), sr=sReal(x);
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
    <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
@@ -241,7 +241,7 @@ function row(x){
    <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':sr.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
-   ${fav?`<td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td>`:''}</tr>`;
+   <td><div class="tocalc"><input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter"><button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
   if(!open.has(x.id))return r;
   const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
