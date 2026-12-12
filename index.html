@@ -207,7 +207,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 .ddo{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
 .ddo:hover,.ddo.act{background:#f0b54214}.ddo[aria-selected=true]{color:var(--gold2);font-weight:600}
 .ddo i{width:14px;font-style:normal;color:var(--gold)}
-.cp{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--pan2);border:1px solid var(--line);border-radius:8px;color:var(--mut);cursor:pointer;transition:all .15s}.cp:hover{color:var(--gold2);border-color:var(--gold)}.cp svg{width:15px;height:15px}@media(min-width:1000px){body.cartopen{padding-right:370px}body.cartopen #cart{top:18px;max-height:calc(100vh - 36px)}}
+.cp{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--pan2);border:1px solid var(--line);border-radius:8px;color:var(--mut);cursor:pointer;transition:all .15s}.cp:hover{color:var(--gold2);border-color:var(--gold)}.cp svg{width:15px;height:15px}#cart{top:18px;max-height:calc(100vh - 36px)}@media(min-width:1880px){#cart{width:300px;right:12px}}
 .cpt{position:fixed;z-index:60;pointer-events:none;background:var(--ok);color:#06210f;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;box-shadow:0 6px 16px #0008;transform:translate(-50%,0);animation:cpt .9s ease-out forwards}
 @keyframes cpt{0%{opacity:0;transform:translate(-50%,4px) scale(.8)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.05)}70%{opacity:1;transform:translate(-50%,-10px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px)}}
 .cp.ad{width:36px;height:36px}.cp.ad svg{width:18px;height:18px}.cp.ad{color:var(--gold2);border-color:#f0b54266}
@@ -263,7 +263,7 @@ function filtered(){
 }
 function head(){
   const fav=VIEW==='favoris';
-  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th class="rs">Prix mini</th><th>Marge réelle</th><th>Score réel</th><th>Ventes / jour</th><th class="hm">Popularité</th><th></th></tr>`;
+  $('#th').innerHTML=`<tr><th class="l" style="width:40px"></th><th class="l">Objet</th><th>Coût de craft</th><th>Prix moyen</th><th>Marge estimée</th><th>Score</th><th class="rs">Prix mini</th><th>Marge réelle</th><th>Score réel</th><th>Ventes / jour</th><th class="hm">Popularité</th><th>Crafteur</th></tr>`;
 }
 const NV='<span class="nv" title="Prix non vérifié (MizanBot) : très éloigné du prix habituel de cet objet">!</span>';
 const rday=t=>t?' · '+new Date(t*1000).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
@@ -281,7 +281,7 @@ function row(x){
    <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':sr.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
-   <td><div class="tocalc">${fav?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="cp ad" type="button" data-fadd="${x.id}" title="Ajouter au Crafteur" aria-label="Ajouter au Crafteur"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 2h2l1.6 7.6a1 1 0 0 0 1 .8h6a1 1 0 0 0 1-.8L14.5 5H4.2"/><circle cx="6.5" cy="13.2" r="1"/><circle cx="12" cy="13.2" r="1"/><path d="M9.3 5.6v3.2M7.7 7.2h3.2"/></svg></button></div></td></tr>`;
+   <td><div class="tocalc">${fav?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
   if(!open.has(x.id))return r;
   const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
@@ -380,7 +380,7 @@ $('#tb').addEventListener('click',e=>{
   if(st){const id=+st.dataset.star;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();render();return}
   const fa=e.target.closest('[data-fadd]');
   if(fa){const id=+fa.dataset.fadd,q=Math.max(1,+(document.querySelector(`[data-fq="${id}"]`)||{}).value||1),c=CALC.find(c=>c.id===id);
-    c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);CARTOPEN=true;CARTMINI=false;renderCart();fa.classList.add('ok');bubble(fa,'Ajouté ✓');clearTimeout(fa._t);fa._t=setTimeout(()=>fa.classList.remove('ok'),1200);return}
+    c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);CARTOPEN=true;CARTMINI=false;renderCart();bubble(fa,'Ajouté ✓');return}
   if(e.target.closest('input'))return;
   const ed=e.target.closest('td.ed');
   if(ed){editCell(ed);return}
@@ -446,7 +446,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||!CALC.length||!DATA){el.hidden=true;document.body.classList.remove('cartopen');return}
+  if(!CARTOPEN||VIEW==='calc'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -460,7 +460,7 @@ function renderCart(){
    <div class="tot${tb<0?' ng':''}"><span>Bénéfice</span><b>${(tb>0?'+':'')+fmt(tb)}</b></div>
    <div class="note">Vente au prix mini relevé, sinon au prix moyen · taxe HDV 2 % déduite${ok?'':' · certains objets sans prix ne sont pas comptés'}</div>
    <button class="btn go" type="button" id="kgo">Ouvrir le Crafteur</button></div>`;
-  el.hidden=false; el.classList.toggle('mini',CARTMINI); document.body.classList.toggle('cartopen',!CARTMINI);
+  el.hidden=false; el.classList.toggle('mini',CARTMINI); 
 }
 let CARTMINI=false,CARTT=null;
 function cartAutoMini(){clearTimeout(CARTT);CARTT=setTimeout(()=>{if(!$('#cart').matches(':hover')){CARTMINI=true;renderCart()}else cartAutoMini()},3000)}
