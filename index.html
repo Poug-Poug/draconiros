@@ -174,6 +174,7 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .pdrops div{padding:5px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.pdrops .h{color:var(--mut);font-size:12px;border:0}
 .pdrops div:not(:nth-child(4n+1)){justify-content:flex-end;font-variant-numeric:tabular-nums}
 .pdrops.p5{grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(0,1fr));max-width:1000px}.pdrops.p5 div{justify-content:flex-start}.pdrops.p5 div:not(:nth-child(5n+1)){justify-content:flex-end}
+.rw{color:#f0a030;margin-left:6px;cursor:help}
 .djb{display:inline-block;font-size:11px;font-weight:700;color:#c9a4ff;background:#8b5cf61f;border:1px solid #8b5cf655;border-radius:20px;padding:0 8px;margin-left:6px;vertical-align:2px}
 .potb{background:none;border:1px solid transparent;border-radius:8px;padding:4px 6px;cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center}.potb:hover{border-color:#f0b54266;background:#f0b5420d}.potb[aria-expanded=true]{border-color:var(--gold)}
 .potd{display:grid;gap:8px}.pth{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.pth span{color:var(--mut);margin-left:14px}.pth span b{color:var(--ink)}
@@ -563,7 +564,7 @@ function renderPerco(){
     <td class="num">${z.l}</td><td class="num"><button class="potb" type="button" data-pot="${z.id}" aria-expanded="${PPOT.has(z.id)}" title="Voir la recette de la potion"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</button></td>
     <td class="num sc">${fmt(z.full)}</td><td class="num" title="Monstres à vaincre pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
     (PPOT.has(z.id)?`<tr class="det"><td colspan="5">${potDetail(z)}</td></tr>`:'')+
-    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / monstre</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${nf(d.p)} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
+    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / monstre</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}${d.rare?`<span class="rw" title="Lâché seulement par ${esc(d.rare)}, un monstre rare : cette valeur est surestimée">⚠</span>`:''}</div><div>${nf(d.p)} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
 }
 $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
   const pt=e.target.closest('[data-pot]');if(pt){const id=+pt.dataset.pot;PPOT.has(id)?PPOT.delete(id):PPOT.add(id);renderPerco();return}

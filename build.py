@@ -86,10 +86,11 @@ def perco(avg):
     for z in src['zones']:
         if z['a'] == 'La Source': continue      # niveau de zone non renseigné (10) : faux résultats
         V = W = 0; drops = []
-        for i, p in z['d']:
+        for e in z['d']:
+            i, p = e[0], e[1]
             pr = avg(i) or 0; w = it[i]['w'] or 1
             V += p * pr; W += p * w
-            drops.append({'id': int(i), 'n': it[i]['n'], 'ic': it[i]['ic'], 'p': round(p * 100, 1), 'u': round(pr) if pr else None, 'k': round(PODS * p * pr / W) if False else p * pr})
+            drops.append({'id': int(i), 'n': it[i]['n'], 'ic': it[i]['ic'], 'p': round(p * 100, 1), 'u': round(pr) if pr else None, 'rare': e[2] if len(e) > 2 else None, 'k': round(PODS * p * pr / W) if False else p * pr})
         if W <= 0: continue
         tier = min(200, max(20, math.ceil(z['l'] / 20) * 20)); pot = avg(str(POT[tier]))
         full = PODS * V / W; net = full - (pot or 0)
