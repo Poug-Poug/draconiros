@@ -156,13 +156,13 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
 </style>
 <section class="wrap" id="v-perco" hidden>
-  <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; boss et archimonstres exclus des zones, inclus dans les donjons.</div>
+  <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; coffres, monstres d'événement et archimonstres exclus ; boss comptés seulement dans les donjons. Chances par monstre vaincu, moyenne des monstres de la zone.</div>
   <div class="row pctl">
     <div class="f"><span>Niveau de zone</span><div class="lv"><select id="pmin" aria-label="Niveau minimum"></select><span>–</span><select id="pmax" aria-label="Niveau maximum"></select></div></div>
     <div class="f"><span>Type</span><select id="ptype" aria-label="Type"><option value="">Tout</option><option value="z">Zones</option><option value="d">Donjons</option></select></div>
     <div class="f s"><span>Rechercher</span><input type="search" id="pq" placeholder="Zone ou ressource…" autocomplete="off"></div>
   </div>
-  <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Combats</th></tr></thead><tbody id="pb"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Monstres</th></tr></thead><tbody id="pb"></tbody></table></div>
   <div class="empty" id="pempty" hidden>Aucune zone ne correspond.</div>
 </section>
 <style>
@@ -561,9 +561,9 @@ function renderPerco(){
   const nf1=v=>v==null?'—':nf(v,{minimumFractionDigits:1,maximumFractionDigits:1});
   $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}${z.dj?' <span class="djb">Donjon</span>':''}<small>${esc(z.a)}</small></div></td>
     <td class="num">${z.l}</td><td class="num"><button class="potb" type="button" data-pot="${z.id}" aria-expanded="${PPOT.has(z.id)}" title="Voir la recette de la potion"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</button></td>
-    <td class="num sc">${fmt(z.full)}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
+    <td class="num sc">${fmt(z.full)}</td><td class="num" title="Monstres à vaincre pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
     (PPOT.has(z.id)?`<tr class="det"><td colspan="5">${potDetail(z)}</td></tr>`:'')+
-    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${nf(d.p)} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
+    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / monstre</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${nf(d.p)} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
 }
 $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
   const pt=e.target.closest('[data-pot]');if(pt){const id=+pt.dataset.pot;PPOT.has(id)?PPOT.delete(id):PPOT.add(id);renderPerco();return}
