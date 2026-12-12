@@ -73,11 +73,11 @@ input[type=number]{width:84px}input[type=search]{width:210px}
 @media(max-width:700px){.ctl{position:static}input[type=search]{width:100%}.f.s{flex:1 1 100%}}
 </style>
 <section class="ctl" id="ctl"><div class="wrap row">
-  <label class="f"><span>Métier</span><select id="job"></select></label>
+  <div class="f"><span>Métier</span><select id="job" aria-label="Métier"></select></div>
   <div class="f"><span>Niveau</span><div class="lv"><input id="lmin" type="number" min="1" max="200" value="1" aria-label="Niveau minimum">–<input id="lmax" type="number" min="1" max="200" value="200" aria-label="Niveau maximum"></div></div>
-  <label class="f"><span>Catégorie</span><select id="cat"></select></label>
-  <label class="f"><span>Trier par</span><select id="sort">
-    <option value="v" selected>Popularité</option><option value="sc">Score</option><option value="sr">Score réel</option><option value="pj">Volume réel</option></select></label>
+  <div class="f"><span>Catégorie</span><select id="cat" aria-label="Catégorie"></select></div>
+  <div class="f"><span>Trier par</span><select id="sort" aria-label="Trier par">
+    <option value="v" selected>Popularité</option><option value="sc">Score</option><option value="sr">Score réel</option><option value="pj">Volume réel</option></select></div>
   <label class="f s"><span>Rechercher</span><input id="q" type="search" placeholder="Nom d'objet…"></label>
 </div></section>
 
@@ -197,6 +197,16 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 #cart .note{font-size:11px;color:var(--mut)}
 #cart.mini{top:auto;bottom:18px;width:auto;cursor:pointer;animation:none;border-color:#f0b54266}#cart.mini .cl,#cart.mini .cf,#cart.mini #kclose{display:none}#cart.mini .ch{border:0;padding:10px 16px;gap:14px}#cart .mb{display:none;font:700 15px Sora,Inter,sans-serif}#cart.mini .mb{display:block}#cart .mb.ng{color:var(--bad)}#cart .mb.ok{color:var(--ok)}
 @media (max-width:760px){#cart{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:60vh}}
+.sx{position:relative}.sx select{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.ddb{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-width:150px;height:44px;padding:0 12px 0 14px;background:linear-gradient(180deg,#1f2736,#1a212d);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.ddb:hover{border-color:#3a465b}.sx.open .ddb{border-color:var(--gold);box-shadow:0 0 0 3px #f0b54222}
+.ddb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddb svg{flex:none;width:14px;height:14px;color:var(--gold);transition:transform .2s}.sx.open .ddb svg{transform:rotate(180deg)}
+.ddl{position:absolute;left:0;top:calc(100% + 6px);min-width:100%;max-height:320px;overflow:auto;background:#161c27;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000a;padding:6px;z-index:30;animation:ddin .14s ease-out}
+@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ddo{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
+.ddo:hover,.ddo.act{background:#f0b54214}.ddo[aria-selected=true]{color:var(--gold2);font-weight:600}
+.ddo i{width:14px;font-style:normal;color:var(--gold)}
 .vwi{color:#f0a030}.vwr{font-size:12px;color:#f0a030;margin-top:2px}
 .vin{width:120px!important;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;float:right}.vin:focus{border-color:var(--gold)}
 .vft{position:sticky;bottom:-20px;background:var(--pan);padding:14px 0 4px;display:flex;justify-content:flex-end}
@@ -271,6 +281,7 @@ function row(x){
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
+  DDS.forEach(d=>d.sync());
   if(!DATA)return;
   if(VIEW==='calc'){renderCalc();return}
   head(); LIST=filtered();
@@ -280,6 +291,32 @@ function render(){
   savePrefs();
 }
 function rerender(){shown=100;render()}
+
+// listes déroulantes au thème du site (le <select> d'origine reste la source des valeurs)
+const DDS=[];
+function makeDD(sel){
+  const w=document.createElement('div');w.className='sx';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);
+  const b=document.createElement('button');b.type='button';b.className='ddb';b.setAttribute('aria-haspopup','listbox');
+  b.innerHTML='<span></span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg>';w.appendChild(b);
+  let l=null,act=-1;
+  const sync=()=>{const o=sel.options[sel.selectedIndex];b.firstChild.textContent=o?o.text:''};
+  const close=()=>{if(l){l.remove();l=null;w.classList.remove('open')}};
+  const pick=i=>{sel.selectedIndex=i;sync();close();sel.dispatchEvent(new Event('change',{bubbles:true}));b.focus()};
+  const mark=()=>l&&[...l.children].forEach((c,i)=>c.classList.toggle('act',i===act));
+  const openL=()=>{DDS.forEach(d=>d.close());l=document.createElement('div');l.className='ddl';l.setAttribute('role','listbox');
+    l.innerHTML=[...sel.options].map((o,i)=>`<button type="button" class="ddo" role="option" aria-selected="${i===sel.selectedIndex}" data-i="${i}"><i>${i===sel.selectedIndex?'✓':''}</i>${esc(o.text)}</button>`).join('');
+    w.appendChild(l);w.classList.add('open');act=sel.selectedIndex;mark();const c=l.children[act];if(c)c.scrollIntoView({block:'nearest'})};
+  b.addEventListener('click',()=>l?close():openL());
+  w.addEventListener('click',e=>{const o=e.target.closest('.ddo');if(o)pick(+o.dataset.i)});
+  b.addEventListener('keydown',e=>{const n=sel.options.length;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!l){openL();return}act=(act+(e.key==='ArrowDown'?1:-1)+n)%n;mark();l.children[act].scrollIntoView({block:'nearest'})}
+    else if((e.key==='Enter'||e.key===' ')&&l){e.preventDefault();pick(act)}else if(e.key==='Escape')close()});
+  new MutationObserver(sync).observe(sel,{childList:true});sel.addEventListener('change',sync);sync();
+  DDS.push({sync,close});
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.sx'))DDS.forEach(d=>d.close())});
+['#job','#cat','#sort'].forEach(s=>makeDD($(s)));
+
 
 /* calculateur : les trophées mineurs comptés au craft sont développés en ressources */
 function expand(id,q,acc,depth=0){
