@@ -271,7 +271,11 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 async function copyBtn(b){const t=b.dataset.cp;try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
   b.classList.add('ok');bubble(b,'Copié ✓');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1500)}
 function bubble(b,t){const r=b.getBoundingClientRect(),p=document.createElement('span');p.className='cpt';p.textContent=t;p.style.left=(r.left+r.width/2)+'px';p.style.top=(r.top-26)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),950)}
-const fmt=n=>n==null?'—':Math.round(n).toLocaleString('fr-FR');
+const nf=(n,o)=>n.toLocaleString('fr-FR',o).replace(/[\u202f\u00a0]/g,'\u00a0');
+const fmt=n=>n==null?'—':nf(Math.round(n));
+const numIn=v=>{const d=String(v??'').replace(/\D/g,'');return d===''?'':nf(+d)};       // champ texte avec espaces
+const numOut=v=>{const d=String(v).replace(/\D/g,'');return d===''?null:+d};
+document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('input.nb'))return;const p=t.value.length-t.selectionStart;t.value=numIn(t.value);const c=Math.max(0,t.value.length-p);t.setSelectionRange(c,c)});
 const age=h=>h==null?'':h<1?'il y a moins d’1 h':h<48?`il y a ${h} h`:`il y a ${Math.round(h/24)} j`;
 const img=(ic,c='ic')=>ic?`<img class="${c}" src="https://api.dofusdb.fr/img/items/${+ic}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="${c}"></span>`;
 let DATA=null,BYID={},LIST=[],shown=100,open=new Set(),LIVE=false,VIEW='crafts',FAVS={},CALC=[];
@@ -322,10 +326,10 @@ function row(x){
    <td class="num">${x.w?'<span class="wn" title="Possible manipulation : une ressource coûte plus de 2 fois son prix habituel (voir le détail)">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
    <td class="num">${x.nv?NV+' ':''}${fmt(x.sale)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
-   <td class="num sc">${x.sc==null?'—':x.sc.toLocaleString('fr-FR')}</td>
+   <td class="num sc">${x.sc==null?'—':nf(x.sc)}</td>
    <td class="num ed rs" data-ed="min" data-id="${x.id}" title="Cliquer pour modifier le prix mini">${x.min==null?'—':fmt(x.min)+'<span class="src">relevé'+rday(x.ra)+'</span>'}</td>
    <td class="num ${mr==null?'':mr>0?'pos':'neg'}" title="Prix mini × 0,98 − coût de craft">${mr==null?'—':(mr>0?'+':'')+fmt(mr)}</td>
-   <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':sr.toLocaleString('fr-FR')}</td>
+   <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':nf(sr)}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    <td><div class="tocalc">${false?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
@@ -478,7 +482,7 @@ async function poll(){
     else if(s.video&&(VIDWAIT||!s.video.validated)&&$('#vdlg').hidden){const v=s.video;$('#msg').textContent='';VIDWAIT=false;
       $('#vtitle').textContent=`Vidéo analysée : ${v.items.length} objet${v.items.length>1?'s':''} mis à jour`;
       VRES=v.items;
-      $('#vbody').innerHTML=(v.items.length?`<p class="src" style="margin:0 0 8px">Vérifie et corrige si besoin, puis valide.</p><table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr${i.w?' class="vw"':''}><td class="l">${i.w?`<span class="vwi" title="${esc(i.w.join(' · '))}">⚠</span> `:''}${esc(i.n)}${i.w?`<div class="vwr">${esc(i.w.join(' · '))}</div>`:''}</td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="min" value="${i.min??''}" aria-label="Prix mini"></td><td><input class="vin" type="number" min="0" data-k="${k}" data-f="v30" value="${i.v30??''}" aria-label="Ventes sur 30 jours"></td></tr>`).join('')}</tbody></table><div class="vft"><button class="btn" id="vok" type="button">Valider</button></div>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
+      $('#vbody').innerHTML=(v.items.length?`<p class="src" style="margin:0 0 8px">Vérifie et corrige si besoin, puis valide.</p><table><thead><tr><th class="l">Objet</th><th>Prix mini</th><th>Ventes 30 j</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr${i.w?' class="vw"':''}><td class="l">${i.w?`<span class="vwi" title="${esc(i.w.join(' · '))}">⚠</span> `:''}${esc(i.n)}${i.w?`<div class="vwr">${esc(i.w.join(' · '))}</div>`:''}</td><td><input class="vin nb" type="text" inputmode="numeric" data-k="${k}" data-f="min" value="${numIn(i.min)}" aria-label="Prix mini"></td><td><input class="vin nb" type="text" inputmode="numeric" data-k="${k}" data-f="v30" value="${numIn(i.v30)}" aria-label="Ventes sur 30 jours"></td></tr>`).join('')}</tbody></table><div class="vft"><button class="btn" id="vok" type="button">Valider</button></div>`:'<p>Aucun objet reconnu dans la vidéo.</p>')+(v.unknown.length?`<p class="src">Non reconnus : ${v.unknown.map(esc).join(', ')}</p>`:'');
       $('#vdlg').hidden=false;$('#vclose').focus()}
     else $('#msg').textContent='';
     if(!s.error){const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d)}
@@ -487,10 +491,10 @@ async function poll(){
 function editCell(td){
   if(!LIVE){$('#msg').textContent='La modification fonctionne sur le site du serveur.';return}
   const id=+td.dataset.id,f=td.dataset.ed,x=BYID[id];
-  td.innerHTML=`<input class="edi" type="number" min="0" inputmode="numeric" value="${x[f]??''}" placeholder="${f==='min'?'Prix mini':'Ventes 30 j'}" aria-label="${f==='min'?'Prix mini':'Ventes sur 30 jours'}">`;
+  td.innerHTML=`<input class="edi nb" type="text" inputmode="numeric" value="${numIn(x[f])}" placeholder="${f==='min'?'Prix mini':'Ventes 30 j'}" aria-label="${f==='min'?'Prix mini':'Ventes sur 30 jours'}">`;
   const i=td.firstElementChild; i.focus(); i.select(); let done=false;
   const save=async ok=>{if(done)return;done=true;
-    if(ok){const v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));
+    if(ok){const v=numOut(i.value);
       if(v!==x[f]){try{const r=await (await fetch('/api/releve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,field:f,value:v})})).json();if(r.ok){x[f]=v;x.ra=r.at}else $('#msg').textContent='Erreur : '+r.error}catch(e){$('#msg').textContent='Enregistrement impossible.'}}}
     render()};
   i.addEventListener('keydown',e=>{if(e.key==='Enter')save(true);else if(e.key==='Escape')save(false)});
@@ -498,7 +502,7 @@ function editCell(td){
 }
 let VIDWAIT=false,VRES=[];
 document.addEventListener('click',async e=>{if(e.target.id!=='vok')return;
-  const ch=[];document.querySelectorAll('#vbody .vin').forEach(i=>{const it=VRES[+i.dataset.k],f=i.dataset.f,v=i.value.trim()===''?null:Math.max(0,Math.round(+i.value));if(v!==(it[f]??null)||(it.nosave||[]).includes(f))ch.push({id:it.id,field:f,value:v})});
+  const ch=[];document.querySelectorAll('#vbody .vin').forEach(i=>{const it=VRES[+i.dataset.k],f=i.dataset.f,v=numOut(i.value);if(v!==(it[f]??null)||(it.nosave||[]).includes(f))ch.push({id:it.id,field:f,value:v})});
   const b=e.target;b.disabled=true;b.textContent='Enregistrement…';
   try{{const r=await (await fetch('/api/releves?validate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ch)})).json();if(!r.ok)throw 0}
     const d=await (await fetch('/api/data',{cache:'no-store'})).json();if(d.items&&d.items.length)setData(d);$('#vdlg').hidden=true;$('#msg').textContent=ch.length?`${ch.length} correction${ch.length>1?'s':''} enregistrée${ch.length>1?'s':''}.`:''}
@@ -554,12 +558,12 @@ function renderPerco(){
   const L=P.filter(z=>(!ty||(ty==='d')===!!z.dj)&&z.l>=Math.min(lo,hi)&&z.l<=Math.max(lo,hi)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
     .sort((x,y)=>(y.full??-1e15)-(x.full??-1e15));
   $('#pempty').hidden=!!L.length;
-  const nf1=v=>v==null?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+  const nf1=v=>v==null?'—':nf(v,{minimumFractionDigits:1,maximumFractionDigits:1});
   $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}${z.dj?' <span class="djb">Donjon</span>':''}<small>${esc(z.a)}</small></div></td>
     <td class="num">${z.l}</td><td class="num"><button class="potb" type="button" data-pot="${z.id}" aria-expanded="${PPOT.has(z.id)}" title="Voir la recette de la potion"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</button></td>
     <td class="num sc">${fmt(z.full)}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
     (PPOT.has(z.id)?`<tr class="det"><td colspan="5">${potDetail(z)}</td></tr>`:'')+
-    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${d.p.toLocaleString('fr-FR')} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
+    (POPEN.has(z.id)?`<tr class="det"><td colspan="5"><div class="pdrops p5"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Quantité</div><div class="h">Kamas</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}${cpb(d.n)}</div><div>${nf(d.p)} %</div><div>${fmt(d.u)}</div><div>${nf1(d.q)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
 }
 $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
   const pt=e.target.closest('[data-pot]');if(pt){const id=+pt.dataset.pot;PPOT.has(id)?PPOT.delete(id):PPOT.add(id);renderPerco();return}
