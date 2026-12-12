@@ -207,7 +207,9 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 .ddo{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
 .ddo:hover,.ddo.act{background:#f0b54214}.ddo[aria-selected=true]{color:var(--gold2);font-weight:600}
 .ddo i{width:14px;font-style:normal;color:var(--gold)}
-.cp{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--pan2);border:1px solid var(--line);border-radius:8px;color:var(--mut);cursor:pointer;transition:all .15s}.cp:hover{color:var(--gold2);border-color:var(--gold)}.cp svg{width:15px;height:15px}.cp.ok{background:#3fcf8e22;border-color:var(--ok);color:var(--ok)}
+.cp{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--pan2);border:1px solid var(--line);border-radius:8px;color:var(--mut);cursor:pointer;transition:all .15s}.cp:hover{color:var(--gold2);border-color:var(--gold)}.cp svg{width:15px;height:15px}.cpt{position:fixed;z-index:60;pointer-events:none;background:var(--ok);color:#06210f;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;box-shadow:0 6px 16px #0008;transform:translate(-50%,0);animation:cpt .9s ease-out forwards}
+@keyframes cpt{0%{opacity:0;transform:translate(-50%,4px) scale(.8)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.05)}70%{opacity:1;transform:translate(-50%,-10px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px)}}
+.cp.ok{background:#3fcf8e22;border-color:var(--ok);color:var(--ok)}
 .vwi{color:#f0a030}.vwr{font-size:12px;color:#f0a030;margin-top:2px}
 .vin{width:120px!important;height:36px;text-align:right;background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px;float:right}.vin:focus{border-color:var(--gold)}
 .vft{position:sticky;bottom:-20px;background:var(--pan);padding:14px 0 4px;display:flex;justify-content:flex-end}
@@ -396,7 +398,7 @@ $('#clist').addEventListener('mousedown',e=>{const o=e.target.closest('.opt');if
 document.addEventListener('click',e=>{if(!e.target.closest('#cq,#clist'))$('#clist').hidden=true});
 $('#cres').addEventListener('click',async e=>{const b=e.target.closest('[data-cp]');if(!b)return;const t=b.dataset.cp;
   try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
-  document.querySelectorAll('#cres .cp.ok').forEach(x=>{x.classList.remove('ok')});b.classList.add('ok');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1500)});
+  document.querySelectorAll('#cres .cp.ok').forEach(x=>{x.classList.remove('ok')});b.classList.add('ok');{const r=b.getBoundingClientRect(),p=document.createElement('span');p.className='cpt';p.textContent='Copié ✓';p.style.left=(r.left+r.width/2)+'px';p.style.top=(r.top-26)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),950)}clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1500)});
 $('#csel').addEventListener('change',e=>{const i=e.target.closest('[data-cq]');if(i){CALC[+i.dataset.cq].q=Math.max(1,+i.value||1);renderCalc()}});
 $('#csel').addEventListener('click',e=>{const st=e.target.closest('[data-cs]');if(st){const id=+st.dataset.cs;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();renderCalc();return}
   const b=e.target.closest('[data-cx]');if(b){CALC.splice(+b.dataset.cx,1);renderCalc()}});
