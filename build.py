@@ -74,7 +74,32 @@ def build():
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
                     'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
-    return {'generated_at': now, 'server': 'Draconiros', 'items': out}
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg)}
+
+# Percepteurs : prospection 200, 1000 pods ; potion de la tranche de niveau de la zone
+PODS = 1000
+POT = {20: 27635, 40: 27905, 60: 27906, 80: 14553, 100: 27907, 120: 27908, 140: 27909, 160: 27910, 180: 27911, 200: 27912}
+def perco(avg):
+    src = L('perco_src.json', None)
+    if not src: return []
+    it = src['items']; out = []
+    for z in src['zones']:
+        if z['a'] == 'La Source': continue      # niveau de zone non renseigné (10) : faux résultats
+        V = W = 0; drops = []
+        for i, p in z['d']:
+            pr = avg(i) or 0; w = it[i]['w'] or 1
+            V += p * pr; W += p * w
+            drops.append({'id': int(i), 'n': it[i]['n'], 'ic': it[i]['ic'], 'p': round(p * 100, 1), 'u': round(pr) if pr else None, 'k': round(PODS * p * pr / W) if False else p * pr})
+        if W <= 0: continue
+        tier = min(200, max(20, math.ceil(z['l'] / 20) * 20)); pot = avg(str(POT[tier]))
+        full = PODS * V / W; net = full - (pot or 0)
+        for d in drops: d['k'] = round(PODS * d['k'] / W)          # kamas apportés par cette ressource dans un percepteur plein
+        drops.sort(key=lambda d: -d['k'])
+        out.append({'id': z['id'], 'n': z['n'], 'a': z['a'], 'l': z['l'], 'tier': tier, 'pot': round(pot) if pot else None,
+                    'full': round(full), 'net': round(net), 'kill': round(PODS / W), 'sc': round(net / math.sqrt(pot), 1) if pot else None,
+                    'drops': drops[:12]})
+    return out
+
 
 def write():
     d = build()

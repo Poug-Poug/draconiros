@@ -32,13 +32,18 @@ header{background:radial-gradient(1200px 400px at 85% -50%,#3a2a0c 0%,transparen
 .ref{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #btnRef{background:var(--gold);color:#1a1205;border:0;border-radius:10px;padding:0 20px;height:44px;font-weight:600;cursor:pointer;display:flex;gap:8px;align-items:center}
 #btnRef:hover{background:var(--gold2)}
-.vbtn{border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:0 18px;height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.vbtn:hover{background:#2a2212}.vbtn.off{opacity:.5;pointer-events:none}
+.vbtn{border:1px solid var(--gold);color:var(--gold2);border-radius:10px;padding:0 18px;height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}.vbtn:hover{background:#2a2212}.vbtn svg{width:20px;height:20px;margin-right:8px}.vbtn.off{opacity:.5;pointer-events:none}
 .msg ul{margin:4px 0 0;padding-left:18px}#btnRef[disabled]{opacity:.6;cursor:wait}
 #btnRef svg{width:18px;height:18px}.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .stamp{font-size:13px;color:var(--mut)}
 .bar{height:3px;background:var(--line);border-radius:2px;overflow:hidden;width:180px;display:none}.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
 .msg{font-size:13px;color:var(--gold2)}
 nav{display:flex;gap:4px;margin-top:18px}
+.top{gap:18px}.menu{display:flex;gap:4px;padding:5px;background:#0e131b;border:1px solid var(--line);border-radius:14px;margin-right:auto;margin-left:28px}
+.menu button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:10px;padding:0 18px;height:44px;cursor:pointer;color:var(--mut);font:600 15px Sora,Inter,sans-serif;transition:all .15s}
+.menu button svg{width:19px;height:19px}.menu button:hover{color:var(--ink);background:#ffffff08}
+.menu button[aria-selected=true]{background:linear-gradient(180deg,#2a2212,#1f1a10);color:var(--gold2);box-shadow:inset 0 0 0 1px #f0b54255}
+@media(max-width:900px){.menu{margin:8px 0 0;order:3;width:100%}.menu button{flex:1;justify-content:center}}
 nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
 </style>
@@ -48,13 +53,17 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
       <img class="coin" src="logo.png" alt="" width="48" height="48">
       <div><h1>Le Labo d'Otomaï</h1></div>
     </div>
+    <div class="menu" role="tablist" aria-label="Sections">
+      <button role="tab" id="m-atelier" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>L'Atelier</button>
+      <button role="tab" id="m-perco" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6"/><path d="M6 9v11h12V9"/><path d="M10 20v-5h4v5"/></svg>Percepteurs</button>
+    </div>
     <div class="ref">
       <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
-      <label id="btnVid" class="vbtn"><input id="vfile" type="file" accept="video/*" hidden>Publier une vidéo</label>
+      <label id="btnVid" class="vbtn"><input id="vfile" type="file" accept="video/*" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>Mise à jour</label>
       <button id="btnRef" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></svg>Actualiser</button>
     </div>
   </div>
-  <nav role="tablist">
+  <nav role="tablist" id="subnav">
     <button role="tab" id="t-crafts" aria-selected="true">Items</button>
     <button role="tab" id="t-calc" aria-selected="false">Crafteur</button>
     <button role="tab" id="t-favoris" aria-selected="false" style="margin-left:auto">Favoris</button>
@@ -143,6 +152,26 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .he .its{flex:1;display:flex;flex-wrap:wrap;gap:6px 14px}.he .its span{display:flex;align-items:center;gap:6px}
 .he .tot{white-space:nowrap;color:var(--mut);font-size:13px;padding-top:6px}
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
+</style>
+<section class="wrap" id="v-perco" hidden>
+  <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; donjons, boss et archimonstres exclus.</div>
+  <div class="row pctl">
+    <div class="f"><span>Tranche de niveau</span><select id="ptier" aria-label="Tranche de niveau"></select></div>
+    <div class="f"><span>Région</span><select id="parea" aria-label="Région"></select></div>
+    <div class="f s"><span>Rechercher</span><input type="search" id="pq" placeholder="Zone ou ressource…" autocomplete="off"></div>
+    <div class="f"><span>Trier par</span><select id="psort" aria-label="Trier par"><option value="sc">Score</option><option value="net">Bénéfice</option><option value="full">Valeur pleine</option></select></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Bénéfice</th><th>Score</th><th>Combats</th></tr></thead><tbody id="pb"></tbody></table></div>
+  <div class="empty" id="pempty" hidden>Aucune zone ne correspond.</div>
+</section>
+<style>
+#v-perco{padding:18px 16px 40px}.pintro{font-size:14px;color:var(--mut);margin-bottom:6px}.pintro b{color:var(--ink);font-weight:600}
+.pctl{padding:10px 0 14px}
+#pb .zn{font-weight:600}#pb .zn small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.tier{display:inline-block;font-size:12px;font-weight:700;color:var(--gold2);background:#f0b54214;border:1px solid #f0b54240;border-radius:20px;padding:1px 9px;margin-right:6px}
+.pdrops{display:grid;grid-template-columns:minmax(0,2.4fr) repeat(3,minmax(0,1fr));gap:2px 14px;font-size:14px;max-width:880px}
+.pdrops div{padding:5px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.pdrops .h{color:var(--mut);font-size:12px;border:0}
+.pdrops div:not(:nth-child(4n+1)){justify-content:flex-end;font-variant-numeric:tabular-nums}
 </style>
 <section class="wrap" id="v-calc" hidden>
   <div class="add">
@@ -249,7 +278,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x);
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -293,7 +322,7 @@ function row(x){
    <td class="num sc" title="Marge réelle ÷ √coût">${sr==null?'—':sr.toLocaleString('fr-FR')}</td>
    <td class="num ed" data-ed="v30" data-id="${x.id}" title="Cliquer pour modifier les ventes sur 30 jours">${pj==null?'—':fmt(pj)+'<span class="src">'+fmt(x.v30)+' sur 30 j</span>'}</td>
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
-   <td><div class="tocalc">${fav?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
+   <td><div class="tocalc">${false?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
   if(!open.has(x.id))return r;
   const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}<button class="cp mi" type="button" data-cp="${esc(g.n)}" title="Copier le nom" aria-label="Copier « ${esc(g.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button>${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
@@ -382,13 +411,18 @@ function addCalc(){
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
 function setView(v){
-  VIEW=v; ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
-  $('#ctl').hidden=v==='calc'; $('#v-table').hidden=v==='calc'; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc';
+  VIEW=v; const pc=v==='perco'; if(!pc)LASTAT=v;
+  ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
+  $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',pc); $('#subnav').hidden=pc;
+  $('#ctl').hidden=v==='calc'||pc; $('#v-table').hidden=v==='calc'||pc; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc; $('#v-perco').hidden=!pc;
+  if(pc&&window.CARTREADY)renderPerco();
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
 ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc'].includes(h)&&h!==VIEW)setView(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco'].includes(h)&&h!==VIEW)setView(h)});
+let LASTAT='crafts';
+$('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
 ['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
 $('#q').addEventListener('input',rerender);
@@ -468,7 +502,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||!CALC.length||!DATA){el.hidden=true;return}
+  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -491,6 +525,30 @@ $('#cart').addEventListener('click',e=>{
   const r=e.target.closest('[data-kx]');if(r){CALC.splice(+r.dataset.kx,1);store.set('calc',CALC);renderCart();return}
   if(e.target.closest('#kclose')){CARTMINI=true;clearTimeout(CARTT);renderCart();return}
   if(e.target.closest('#kgo')){CARTOPEN=false;renderCart();setView('calc')}});
+
+// ---------- Percepteurs ----------
+let POPEN=new Set();
+function fillPerco(){
+  const P=(DATA&&DATA.perco)||[];
+  const tiers=[...new Set(P.map(z=>z.tier))].sort((a,b)=>a-b);
+  $('#ptier').innerHTML='<option value="">Toutes</option>'+tiers.map(t=>`<option value="${t}">${t-19}–${t}</option>`).join('');
+  const areas=[...new Set(P.map(z=>z.a).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  $('#parea').innerHTML='<option value="">Toutes</option>'+areas.map(a=>`<option>${esc(a)}</option>`).join('');
+}
+function renderPerco(){
+  const P=(DATA&&DATA.perco)||[], t=$('#ptier').value, a=$('#parea').value, q=$('#pq').value.trim().toLowerCase(), k=$('#psort').value;
+  const L=P.filter(z=>(!t||z.tier==t)&&(!a||z.a===a)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
+    .sort((x,y)=>(y[k]??-1e15)-(x[k]??-1e15));
+  $('#pempty').hidden=!!L.length;
+  $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}<small>${esc(z.a)}</small></div></td>
+    <td class="num">${z.l}</td><td class="num"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</td><td class="num">${fmt(z.full)}</td>
+    <td class="num ${z.net>0?'pos':'neg'}">${(z.net>0?'+':'')+fmt(z.net)}</td><td class="num sc">${z.sc==null?'—':z.sc.toLocaleString('fr-FR')}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
+    (POPEN.has(z.id)?`<tr class="det"><td colspan="7"><div class="pdrops"><div class="h">Ressource</div><div class="h">Chance / combat</div><div class="h">Prix moyen</div><div class="h">Part du percepteur</div>${z.drops.map(d=>`<div>${img(d.ic)}${esc(d.n)}<button class="cp mi" type="button" data-cp="${esc(d.n)}" title="Copier le nom" aria-label="Copier « ${esc(d.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button></div><div>${d.p.toLocaleString('fr-FR')} %</div><div>${fmt(d.u)}</div><div>${fmt(d.k)}</div>`).join('')}</div></td></tr>`:'')).join('');
+}
+$('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
+  const r=e.target.closest('[data-pz]');if(!r)return;const id=+r.dataset.pz;POPEN.has(id)?POPEN.delete(id):POPEN.add(id);renderPerco()});
+['#ptier','#parea','#psort'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
+['#ptier','#parea','#psort'].forEach(s=>makeDD($(s)));
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
@@ -514,7 +572,7 @@ $('#btnRef').addEventListener('click',async()=>{
 });
 (async()=>{
   FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]);
-  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc'].includes(h)?h:'crafts';
+  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco'].includes(h)?h:'crafts';
   try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);

@@ -19,7 +19,7 @@ for f in os.listdir(src):
     if f == "data":
         for g in os.listdir(p):
             # recettes, noms, images : toujours la version du dépôt ; prix : seulement si absents du volume
-            if g in ("recipes.json", "names.json", "icons.json", "cats.json") or not os.path.exists(os.path.join(DATA, g)):
+            if g in ("recipes.json", "names.json", "icons.json", "cats.json", "perco_src.json") or not os.path.exists(os.path.join(DATA, g)):
                 shutil.copy(os.path.join(p, g), os.path.join(DATA, g))
     elif os.path.isfile(p):
         shutil.copy(p, os.path.join(APP, f))
