@@ -154,9 +154,10 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
 </style>
 <section class="wrap" id="v-perco" hidden>
-  <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; donjons, boss et archimonstres exclus.</div>
+  <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; boss et archimonstres exclus des zones, inclus dans les donjons.</div>
   <div class="row pctl">
     <div class="f"><span>Niveau de zone</span><div class="lv"><select id="pmin" aria-label="Niveau minimum"></select><span>–</span><select id="pmax" aria-label="Niveau maximum"></select></div></div>
+    <div class="f"><span>Type</span><select id="ptype" aria-label="Type"><option value="">Tout</option><option value="z">Zones</option><option value="d">Donjons</option></select></div>
     <div class="f s"><span>Rechercher</span><input type="search" id="pq" placeholder="Zone ou ressource…" autocomplete="off"></div>
   </div>
   <div class="scroll"><table><thead><tr><th class="l">Zone</th><th>Niveau</th><th>Potion</th><th>Percepteur plein</th><th>Combats</th></tr></thead><tbody id="pb"></tbody></table></div>
@@ -171,6 +172,7 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .pdrops div{padding:5px 0;border-bottom:1px dashed #232b38;display:flex;align-items:center;gap:8px}.pdrops .h{color:var(--mut);font-size:12px;border:0}
 .pdrops div:not(:nth-child(4n+1)){justify-content:flex-end;font-variant-numeric:tabular-nums}
 .pdrops.p5{grid-template-columns:minmax(0,2.4fr) repeat(4,minmax(0,1fr));max-width:1000px}.pdrops.p5 div{justify-content:flex-start}.pdrops.p5 div:not(:nth-child(5n+1)){justify-content:flex-end}
+.djb{display:inline-block;font-size:11px;font-weight:700;color:#c9a4ff;background:#8b5cf61f;border:1px solid #8b5cf655;border-radius:20px;padding:0 8px;margin-left:6px;vertical-align:2px}
 .potb{background:none;border:1px solid transparent;border-radius:8px;padding:4px 6px;cursor:pointer;font:inherit;color:inherit;display:inline-flex;align-items:center}.potb:hover{border-color:#f0b54266;background:#f0b5420d}.potb[aria-expanded=true]{border-color:var(--gold)}
 .potd{display:grid;gap:8px}.pth{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.pth span{color:var(--mut);margin-left:14px}.pth span b{color:var(--ink)}
 #v-perco .sx .ddb{min-width:90px}
@@ -546,12 +548,12 @@ function potDetail(z){
    ${x.ing.map(g=>`<div>${img(g.ic)}${esc(g.n)}${cpb(g.n)}${g.cu||g.hb||g.nv?' <span title="Prix à vérifier">⚠</span>':''}</div><div>${g.q}</div><div>${fmt(g.u)}</div><div>${g.u!=null?fmt(g.u*g.q):'—'}</div>`).join('')}</div></div>`;
 }
 function renderPerco(){
-  const P=(DATA&&DATA.perco)||[], lo=+$('#pmin').value||1, hi=+$('#pmax').value||200, q=$('#pq').value.trim().toLowerCase();
-  const L=P.filter(z=>z.l>=Math.min(lo,hi)&&z.l<=Math.max(lo,hi)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
+  const P=(DATA&&DATA.perco)||[], lo=+$('#pmin').value||1, hi=+$('#pmax').value||200, q=$('#pq').value.trim().toLowerCase(), ty=$('#ptype').value;
+  const L=P.filter(z=>(!ty||(ty==='d')===!!z.dj)&&z.l>=Math.min(lo,hi)&&z.l<=Math.max(lo,hi)&&(!q||z.n.toLowerCase().includes(q)||z.drops.some(d=>d.n.toLowerCase().includes(q))))
     .sort((x,y)=>(y.full??-1e15)-(x.full??-1e15));
   $('#pempty').hidden=!!L.length;
   const nf1=v=>v==null?'—':v.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
-  $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}<small>${esc(z.a)}</small></div></td>
+  $('#pb').innerHTML=L.map(z=>`<tr class="it" data-pz="${z.id}"><td class="l"><div class="zn">${esc(z.n)}${z.dj?' <span class="djb">Donjon</span>':''}<small>${esc(z.a)}</small></div></td>
     <td class="num">${z.l}</td><td class="num"><button class="potb" type="button" data-pot="${z.id}" aria-expanded="${PPOT.has(z.id)}" title="Voir la recette de la potion"><span class="tier">${z.tier-19}–${z.tier}</span>${fmt(z.pot)}</button></td>
     <td class="num sc">${fmt(z.full)}</td><td class="num" title="Combats pour remplir 1 000 pods">${fmt(z.kill)}</td></tr>`+
     (PPOT.has(z.id)?`<tr class="det"><td colspan="5">${potDetail(z)}</td></tr>`:'')+
@@ -560,8 +562,8 @@ function renderPerco(){
 $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
   const pt=e.target.closest('[data-pot]');if(pt){const id=+pt.dataset.pot;PPOT.has(id)?PPOT.delete(id):PPOT.add(id);renderPerco();return}
   const r=e.target.closest('[data-pz]');if(!r)return;const id=+r.dataset.pz;POPEN.has(id)?POPEN.delete(id):POPEN.add(id);renderPerco()});
-['#pmin','#pmax'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
-fillPerco();['#pmin','#pmax'].forEach(s=>makeDD($(s)));
+['#pmin','#pmax','#ptype'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
+fillPerco();['#pmin','#pmax','#ptype'].forEach(s=>makeDD($(s)));
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
