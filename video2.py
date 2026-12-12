@@ -34,8 +34,9 @@ def tess(img, digits=False, white=False, up=4.0):
 
 FIX = str.maketrans({"l": "1", "i": "1", "I": "1", "|": "1", "o": "0", "O": "0", "B": "8", "S": "5", "s": "5", "Z": "2", "z": "2", "g": "9", "q": "9"})
 def parse_sold(v):
-    """« 1 043 articles vendus » -> 1043. Prudent : rien plutôt qu'un nombre douteux."""
-    m = re.search(r"(?<![\d ])(\d{1,3}(?: \d{3})*|\d+)\s*[a-zA-Z]{0,2}\s*[aoe]r?t[il1]c", v)
+    """« 1 334 ₭ • 429 articles vendus » -> 429 (le nombre juste après la puce). Rien plutôt qu'un nombre douteux."""
+    v = re.split(r"[+•·*]", v)[-1]
+    m = re.match(r"\s*(\d{1,3}(?: \d{3})*|\d+)\s*[a-zA-Z]{0,2}\s*[aoe]r?t[il1]c", v)
     return int(m.group(1).replace(" ", "")) if m else None
 
 def selected(img):
@@ -139,8 +140,12 @@ def analyse(path, names, prog=lambda *a: None, fps=2):
         m = difflib.get_close_matches(n, keys, 1, 0.85) or difflib.get_close_matches(n, keys, 1, 0.75)
         return names[m[0]] if m else None
     votes = collections.defaultdict(collections.Counter); unknown = collections.Counter(); seen = set(); mkt = set()
-    for _, name, field, val in obs:
+    last = (None, -10 ** 9)                     # dernier objet vu dans la fenêtre d'achat
+    for fi, name, field, val in obs:
         i = match(name)
+        if field in ("min", "seen") and i: last = (i, fi)
+        # nom du « Cours du marché » illisible (nom court…) : c'est l'objet ouvert juste avant
+        if not i and field in ("mkt", "v30") and last[0] and fi - last[1] <= 20 * step: i = last[0]
         if not i:
             if len(norm(name)) > 4: unknown[name] += 1
             continue
@@ -157,6 +162,7 @@ def analyse(path, names, prog=lambda *a: None, fps=2):
     for i in mkt:
         if "v30" not in out.get(i, {}): doubts.setdefault(i, []).append("Ventes illisibles : à saisir")
     for i in seen - mkt:
+        if "min" not in out.get(i, {}): continue     # nom mal lu sans prix : on ignore
         if "v30" not in out.get(i, {}):
             out.setdefault(i, {})["v30"] = 0
             doubts.setdefault(i, []).append("Pas de cours du marché : 0 vente ?")
