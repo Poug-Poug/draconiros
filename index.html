@@ -217,6 +217,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 #cres .nm{gap:8px}
 .hm3{display:flex;gap:6px;flex:none}.hm3 .pill{display:flex;flex-direction:column;border-radius:8px;padding:4px 9px;font-size:13px;font-variant-numeric:tabular-nums;min-width:86px}.hm3 .pill>span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
 .hm3 .p1{background:#f0566b14;color:#ff98a6}.hm3 .p2{background:#5b8def17;color:#9cc0ff}.hm3 .p3{background:#3fcf8e17;color:#7ee6b4}.hm3 .p3.ng{background:#f0566b1f;color:#ff7d8f}
+.cp.mi{display:inline-grid;width:20px;height:20px;border-radius:5px;margin-left:6px;vertical-align:-3px;opacity:.55}.cp.mi svg{width:11px;height:11px}tr.it:hover .cp.mi,.in:hover .cp.mi,.sr:hover .cp.mi{opacity:1}.cp.mi.ok{opacity:1}
 .cpt{position:fixed;z-index:60;pointer-events:none;background:var(--ok);color:#06210f;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;box-shadow:0 6px 16px #0008;transform:translate(-50%,0);animation:cpt .9s ease-out forwards}
 @keyframes cpt{0%{opacity:0;transform:translate(-50%,4px) scale(.8)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.05)}70%{opacity:1;transform:translate(-50%,-10px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px)}}
 .cp.ad{width:36px;height:36px}.cp.ad svg{width:18px;height:18px}.cp.ad{color:var(--gold2);border-color:#f0b54266}
@@ -232,6 +233,8 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function copyBtn(b){const t=b.dataset.cp;try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  b.classList.add('ok');bubble(b,'Copié ✓');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1500)}
 function bubble(b,t){const r=b.getBoundingClientRect(),p=document.createElement('span');p.className='cpt';p.textContent=t;p.style.left=(r.left+r.width/2)+'px';p.style.top=(r.top-26)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),950)}
 const fmt=n=>n==null?'—':Math.round(n).toLocaleString('fr-FR');
 const age=h=>h==null?'':h<1?'il y a moins d’1 h':h<48?`il y a ${h} h`:`il y a ${Math.round(h/24)} j`;
@@ -280,7 +283,7 @@ function row(x){
   const fav=VIEW==='favoris', f=!!FAVS[x.id], pj=perDay(x), cols=12, mr=mReal(x), sr=sReal(x);
   const r=`<tr class="it" data-id="${x.id}">
    <td class="l"><button class="star" type="button" data-star="${x.id}" aria-pressed="${f}" aria-label="Favori">${f?'★':'☆'}</button></td>
-   <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
+   <td class="l"><div class="nm">${img(x.ic)}<div>${esc(x.n)}<button class="cp mi" type="button" data-cp="${esc(x.n)}" title="Copier le nom" aria-label="Copier « ${esc(x.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button><small>Niv. ${x.l} · ${esc(x.t)}</small></div></div></td>
    <td class="num">${x.w?'<span class="wn" title="Possible manipulation : une ressource coûte plus de 2 fois son prix habituel (voir le détail)">⚠</span> ':''}${x.nvi?NV+' ':''}${fmt(x.cost)}</td>
    <td class="num">${x.nv?NV+' ':''}${fmt(x.sale)}</td>
    <td class="num ${x.m>0?'pos':'neg'}">${x.m>0?'+':''}${fmt(x.m)}</td>
@@ -292,7 +295,7 @@ function row(x){
    <td class="num hm">${x.v?fmt(x.v)+'<span class="src">'+x.st+' stuffs</span>':'—'}</td>
    <td><div class="tocalc">${fav?`<input class="s30" type="number" min="1" value="1" data-fq="${x.id}" aria-label="Quantité à crafter">`:''}<button class="addc" type="button" data-fadd="${x.id}">Ajouter</button></div></td></tr>`;
   if(!open.has(x.id))return r;
-  const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
+  const ing=x.ing.map(g=>`<div class="in">${img(g.ic)}<span><span>${g.q} × ${esc(g.n)}<button class="cp mi" type="button" data-cp="${esc(g.n)}" title="Copier le nom" aria-label="Copier « ${esc(g.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button>${g.s==='Craft du trophée'?' <span class="src" style="display:inline">(crafté)</span>':''}</span>${(g.sub||[]).map(u=>`<span class="src warn">⚠ ${esc(u.n)} : ${fmt(u.u)}${u.cu?' · en vente à '+fmt(u.cu):''}${u.hb?' · habituellement '+fmt(u.hb):''}</span>`).join('')}</span></div><div class="r num pr"><span>${g.nv?NV+' ':''}${fmt(g.u)}</span>${g.cu?`<span class="src warn">en vente à ${fmt(g.cu)}</span>`:''}${g.hb?`<span class="src warn">habituellement ${fmt(g.hb)}</span>`:''}</div><div class="r num">${fmt(g.u*g.q)}</div>`).join('');
   return r+`<tr class="det"><td colspan="${cols}"><div class="ing"><div class="h">Ingrédient</div><div class="h r">Prix moyen</div><div class="h r">Total</div>${ing}</div></td></tr>`;
 }
 function render(){
@@ -344,7 +347,7 @@ function expand(id,q,acc,depth=0){
 }
 let COPEN=new Set(), BOUGHT=new Set();
 function subRes(c){const a={};expand(c.id,c.q,a);
-  return `<div class="sub">${Object.values(a).sort((x,y)=>y.q-x.q).map(r=>`<div class="sr">${img(r.ic)}<span>${esc(r.n)}</span><b>${fmt(r.q)}</b></div>`).join('')}</div>`}
+  return `<div class="sub">${Object.values(a).sort((x,y)=>y.q-x.q).map(r=>`<div class="sr">${img(r.ic)}<span>${esc(r.n)}<button class="cp mi" type="button" data-cp="${esc(r.n)}" title="Copier le nom" aria-label="Copier « ${esc(r.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button></span><b>${fmt(r.q)}</b></div>`).join('')}</div>`}
 function craftSale(items){let s=0;for(const c of items){const x=BYID[c.id];const v=x&&cartSale(x);if(!v)return null;s+=v.p*c.q}return s}
 function renderCalc(){
   $('#csel').innerHTML=CALC.map((c,i)=>{const x=BYID[c.id];return x?`<div class="sel"><button class="star" type="button" data-cs="${c.id}" aria-pressed="${!!FAVS[c.id]}" aria-label="Favori">${FAVS[c.id]?'★':'☆'}</button><button class="selb" type="button" data-co="${c.id}" aria-expanded="${COPEN.has(c.id)}">${img(x.ic)}<b>${esc(x.n)}<span class="src">Niv. ${x.l} · ${esc(x.j)}</span></b><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></button><input type="number" min="1" value="${c.q}" data-cq="${i}" aria-label="Quantité"><button class="x" type="button" data-cx="${i}" aria-label="Retirer">×</button></div>${COPEN.has(c.id)?subRes(c):''}`:''}).join('');
@@ -393,6 +396,7 @@ $('#more').addEventListener('click',()=>{shown+=100;render()});
 $('#tb').addEventListener('click',e=>{
   const st=e.target.closest('[data-star]');
   if(st){const id=+st.dataset.star;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();render();return}
+  const cpb=e.target.closest('[data-cp]');if(cpb){copyBtn(cpb);return}
   const fa=e.target.closest('[data-fadd]');
   if(fa){const id=+fa.dataset.fadd,q=Math.max(1,+(document.querySelector(`[data-fq="${id}"]`)||{}).value||1),c=CALC.find(c=>c.id===id);
     c?c.q+=q:CALC.push({id,q});store.set('calc',CALC);CARTOPEN=true;CARTMINI=false;renderCart();bubble(fa,'Ajouté ✓');return}
@@ -419,7 +423,8 @@ $('#cres').addEventListener('click',async e=>{const bb=e.target.closest('[data-b
   try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
   document.querySelectorAll('#cres .cp.ok').forEach(x=>{x.classList.remove('ok')});b.classList.add('ok');bubble(b,'Copié ✓');clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('ok'),1500)});
 $('#csel').addEventListener('change',e=>{const i=e.target.closest('[data-cq]');if(i){CALC[+i.dataset.cq].q=Math.max(1,+i.value||1);renderCalc()}});
-$('#csel').addEventListener('click',e=>{const op=e.target.closest('[data-co]');if(op){const id=+op.dataset.co;COPEN.has(id)?COPEN.delete(id):COPEN.add(id);renderCalc();return}
+$('#csel').addEventListener('click',e=>{const cpb=e.target.closest('[data-cp]');if(cpb){copyBtn(cpb);return}
+  const op=e.target.closest('[data-co]');if(op){const id=+op.dataset.co;COPEN.has(id)?COPEN.delete(id):COPEN.add(id);renderCalc();return}
   const st=e.target.closest('[data-cs]');if(st){const id=+st.dataset.cs;FAVS[id]?delete FAVS[id]:FAVS[id]=1;saveFavs();renderCalc();return}
   const b=e.target.closest('[data-cx]');if(b){CALC.splice(+b.dataset.cx,1);renderCalc()}});
 
