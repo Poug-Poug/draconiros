@@ -167,7 +167,10 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
       <h3>Nouveau brisage</h3>
       <div class="f"><span>Objet brisé</span><div class="bsrch"><input type="search" id="bq" placeholder="Nom de l'objet…" autocomplete="off"><div class="bsug" id="bsug" hidden></div></div></div>
       <div id="bitem"></div>
-      <div class="row" style="gap:12px;margin-top:6px"><div class="f"><span>Coefficient (%)</span><input type="text" inputmode="numeric" class="nb" id="bcoef" placeholder="ex. 350"></div></div>
+      <div class="row" style="gap:12px;margin-top:6px;flex-wrap:wrap">
+        <div class="f"><span>Quantité brisée</span><input type="text" inputmode="numeric" class="nb" id="bqty" value="1" style="width:110px"></div>
+        <div class="f"><span>Coef. de départ (%)</span><input type="text" inputmode="numeric" class="nb" id="bcoef" placeholder="ex. 350" style="width:150px"></div>
+        <div class="f" id="bc2f" hidden><span>Coef. d'arrivée (%)</span><input type="text" inputmode="numeric" class="nb" id="bcoef2" placeholder="après le lot" style="width:150px"></div></div>
       <div class="f"><span>Runes reçues</span></div>
       <div id="brunes"></div>
       <div class="bsrch"><input type="search" id="brq" placeholder="+ Ajouter une rune (ex. Rune Fo)…" autocomplete="off"><div class="bsug" id="brsug" hidden></div></div>
@@ -752,42 +755,51 @@ function renderBris(){
     <div class="blast">${lh?`Dernier brisage : <b>${nf(lh.c)} %</b> le ${bDate(lh.at)}`:'Jamais brisé'}</div>`:'';
   $('#brunes').innerHTML=BCUR.runes.map(r=>{const u=(R[r.id]||{}).u,n=numOut(r.q)||0;return `<div class="brow">${img((R[r.id]||{}).ic)}<span>${esc((R[r.id]||{}).n||'?')} <small style="color:var(--mut)">${fmt(u)} /u</small></span>
     <input type="text" inputmode="numeric" class="nb" data-rq="${r.id}" value="${esc(r.q)}" placeholder="Qté" aria-label="Quantité"><span class="num">${fmt(n*u)}</span><button class="x" type="button" data-rx="${r.id}" aria-label="Retirer">×</button></div>`}).join('');
-  const v=brisVal(BCUR.runes), net=Math.round(v*0.98), ben=x&&x.cost!=null?net-x.cost:null;
-  $('#bres').innerHTML=x&&BCUR.runes.length?`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost)}</div></div>`:'';
+  const v=brisVal(BCUR.runes), net=Math.round(v*0.98), ben=x&&x.cost!=null?net-x.cost*(Math.max(1,numOut($('#bqty').value)||1)):null;
+  $('#bres').innerHTML=x&&BCUR.runes.length?`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost*(Math.max(1,numOut($('#bqty').value)||1)))}</div></div>`:'';
   $('#bsave').disabled=!(x&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)));
   renderBHist();
 }
 $('#brunes').addEventListener('input',e=>{const i=e.target.closest('[data-rq]');if(!i)return;const r=BCUR.runes.find(r=>r.id===+i.dataset.rq);r.q=i.value;
   const R=RBY(),row=i.closest('.brow');row.querySelector('.num').textContent=fmt((numOut(r.q)||0)*((R[r.id]||{}).u||0));
-  const x=BYID[BCUR.id],v=brisVal(BCUR.runes),net=Math.round(v*0.98),ben=x&&x.cost!=null?net-x.cost:null;
-  $('#bres').innerHTML=`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost)}</div></div>`;
+  const x=BYID[BCUR.id],v=brisVal(BCUR.runes),net=Math.round(v*0.98),ben=x&&x.cost!=null?net-x.cost*(Math.max(1,numOut($('#bqty').value)||1)):null;
+  $('#bres').innerHTML=`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost*(Math.max(1,numOut($('#bqty').value)||1)))}</div></div>`;
   $('#bsave').disabled=!(x&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)))});
 $('#brunes').addEventListener('click',e=>{const b=e.target.closest('[data-rx]');if(!b)return;BCUR.runes=BCUR.runes.filter(r=>r.id!==+b.dataset.rx);renderBris()});
+$('#bqty').addEventListener('input',()=>{$('#bc2f').hidden=(numOut($('#bqty').value)||1)<2;renderBris()});
 $('#bcoef').addEventListener('input',()=>{$('#bsave').disabled=!(BCUR.id&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)))});
 $('#bsave').addEventListener('click',()=>{const x=BYID[BCUR.id];if(!x)return;
-  BHIST.unshift({at:Date.now(),id:x.id,n:x.n,ic:x.ic,cost:x.cost,c:numOut($('#bcoef').value),runes:BCUR.runes.filter(r=>numOut(r.q)).map(r=>({id:r.id,q:numOut(r.q)})),v:brisVal(BCUR.runes)});
-  saveBris();BCUR={id:null,runes:[]};$('#bq').value='';$('#bcoef').value='';bubble($('#bsave'),'Enregistré ✓');renderBris()});
+  const q=Math.max(1,numOut($('#bqty').value)||1),c2=q>1?numOut($('#bcoef2').value):null;
+  BHIST.unshift({at:Date.now(),id:x.id,n:x.n,ic:x.ic,cost:x.cost,c:numOut($('#bcoef').value),...(q>1?{qty:q}:{}),...(c2?{c2}:{}),runes:BCUR.runes.filter(r=>numOut(r.q)).map(r=>({id:r.id,q:numOut(r.q)})),v:brisVal(BCUR.runes)});
+  saveBris();BCUR={id:null,runes:[]};$('#bq').value='';$('#bcoef').value='';$('#bcoef2').value='';$('#bqty').value='1';$('#bc2f').hidden=true;bubble($('#bsave'),'Enregistré ✓');renderBris()});
 let BSEL=null;
 // Baisse du coefficient : plus il est haut, plus il chute. Modèle c' = c ÷ (1 + k × (c/100)^2,15), au plus divisé par 4,
 // calé sur des relevés de joueurs (131 % → 71 % en 33 brisages ; 1000 % → 250-300 % en 1 brisage), puis recalé sur tes propres brisages.
 const BEXP=2.15, BA0=0.0187, BFLOOR=0.25;
 const nextCoef=(c,k)=>c*Math.max(BFLOOR,1/(1+k*Math.pow(c/100,BEXP)));
-function fitA(pairs){const v=pairs.filter(([c1,c2])=>c1>0&&c2>0&&c2<c1&&c2/c1>BFLOOR).map(([c1,c2])=>(c1/c2-1)/Math.pow(c1/100,BEXP)).sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:null}
-function bPairs(L){const a=[...L].sort((x,y)=>x.at-y.at),p=[];for(let k=1;k<a.length;k++)p.push([a[k-1].c,a[k].c]);return p}
+const hn=h=>Math.max(1,h.qty||1);
+const simC=(c,n,k)=>{for(let i=0;i<n;i++)c=nextCoef(c,k);return c};
+// k tel que n brisages font passer le coefficient de c1 à c2
+function fitK(c1,c2,n){if(!(c1>0&&c2>0&&c2<c1)||c2<c1*Math.pow(BFLOOR,n))return null;let lo=1e-7,hi=50;for(let i=0;i<60;i++){const m=Math.sqrt(lo*hi);simC(c1,n,m)>c2?lo=m:hi=m}return Math.sqrt(lo*hi)}
+function fitA(pairs){const v=pairs.map(([c1,c2,n])=>fitK(c1,c2,n||1)).filter(x=>x).sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:null}
+// baisses observées : dans un lot (départ → arrivée sur n brisages) et entre deux brisages simples successifs
+function bPairs(L){const a=[...L].sort((x,y)=>x.at-y.at),p=[];a.forEach((h,k)=>{if(h.c2&&hn(h)>=1&&h.c2<h.c)p.push([h.c,h.c2,hn(h)]);if(k&&!a[k-1].c2)p.push([a[k-1].c,h.c,hn(a[k-1])])});return p}
+// coefficient moyen d'un lot (moyenne logarithmique entre départ et arrivée)
+const cMean=h=>h.c2&&h.c2<h.c&&hn(h)>1?(h.c-h.c2)/Math.log(h.c/h.c2):h.c;
 function bA(L){const own=fitA(bPairs(L));if(own)return {a:own,own:true};const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
   const all=fitA(Object.values(g).flatMap(bPairs));return {a:all||BA0,own:false,cal:!!all}}
 function bLeft(c0,be,a,profit){let n=0,tot=0,c=c0;if(be&&c0>be){while(c>be&&n<500){tot+=profit(Math.min(c,4000));n++;c=nextCoef(c,a)}}return {n,tot}}
 function bStats(L){
   const R=RBY(), asc=[...L].sort((a,b)=>a.at-b.at), last=asc[asc.length-1], x=BYID[last.id]||{}, cost=x.cost??last.cost;
   const valNow=h=>h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0);
-  const per=asc.map(h=>({h,val:valNow(h),c:h.c,b:Math.round(valNow(h)*0.98-cost)}));
-  const tot=per.reduce((a,p)=>a+p.b,0), avgB=tot/per.length;
-  const rate=per.reduce((a,p)=>a+p.val*0.98/p.c,0)/per.length, be=rate>0?Math.ceil(cost/rate):null;
+  const per=asc.map(h=>({h,val:valNow(h),c:h.c,n:hn(h),b:Math.round(valNow(h)*0.98-cost*hn(h))}));
+  const nb=per.reduce((a,p)=>a+p.n,0), tot=per.reduce((a,p)=>a+p.b,0), avgB=tot/nb;
+  const rate=per.reduce((a,p)=>a+p.val*0.98,0)/asc.reduce((a,h)=>a+hn(h)*cMean(h),0), be=rate>0?Math.ceil(cost/rate):null;
   let dec=null;if(per.length>1){const r=[];for(let k=1;k<per.length;k++)if(per[k-1].c>0)r.push(per[k].c/per[k-1].c);const gm=Math.exp(r.reduce((a,v)=>a+Math.log(v),0)/r.length);if(gm<1)dec=gm}
-  const A=bA(L), left=be?bLeft(last.c,be,A.a,c=>rate*c-cost).n:null;
-  return {asc,last,x,cost,per,tot,avgB,be,dec,left,valNow,A,next:Math.round(nextCoef(last.c,A.a))};
+  const A=bA(L), start=last.c2||nextCoef(last.c,A.a), left=be?bLeft(start,be,A.a,c=>rate*c-cost).n:null;
+  return {asc,last,x,cost,per,nb,tot,avgB,be,dec,left,valNow,A,start,next:Math.round(start)};
 }
-function bChips(S){return `<span>Dernier coef. <b>${nf(S.last.c)} %</b></span><span class="${S.avgB>=0?'pos':'neg'}">Rentabilité moyenne <b>${(S.avgB>0?'+':'')+fmt(S.avgB)}</b></span>
+function bChips(S){return `<span>Dernier coef. <b>${nf(S.last.c2||S.last.c)} %</b></span><span class="${S.avgB>=0?'pos':'neg'}">Rentabilité moyenne <b>${(S.avgB>0?'+':'')+fmt(S.avgB)}</b></span>
   <span class="gd" title="En dessous de ce coefficient, briser cet objet fait perdre des kamas">Rentable jusqu'à <b>${S.be?nf(S.be)+' %':'—'}</b></span>
   ${S.dec?`<span title="Baisse moyenne du coefficient entre deux brisages">Baisse par brisage <b>${nf(Math.round((1-S.dec)*1000)/10)} %</b></span>`:''}
   ${S.left>0?`<span class="gd">Encore rentable <b>≈ ${S.left} brisage${S.left>1?'s':''}</b></span>`:S.be&&S.last.c<=S.be?'<span class="neg"><b>Plus rentable</b></span>':''}`}
@@ -799,8 +811,8 @@ function renderBHist(){
   if(page)return renderBPage();
   if(!BHIST.length){$('#ballb').innerHTML='<div class="empty" style="padding:20px 0">Aucun brisage enregistré pour l\'instant.</div>';return}
   const R=RBY();
-  $('#ballb').innerHTML=`<div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Objet</th><th>Coef.</th><th>Runes</th><th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>${BHIST.map((h,i)=>{const x=BYID[h.id]||{},cost=x.cost??h.cost,v=h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0),b=Math.round(v*0.98-cost);
-    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}${fuseHtml(h.runes,cost)}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table></div>`;
+  $('#ballb').innerHTML=`<div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Objet</th><th>Coef.</th><th>Runes</th><th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>${BHIST.map((h,i)=>{const x=BYID[h.id]||{},cost=x.cost??h.cost,v=h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0),b=Math.round(v*0.98-cost*hn(h));
+    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %${h.c2?' → '+nf(h.c2)+' %':''}${hn(h)>1?'<small class="dt" style="display:block;color:var(--mut);font-size:12px">lot de '+hn(h)+'</small>':''}</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}${fuseHtml(h.runes,cost*hn(h))}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table></div>`;
 }
 function renderBPage(){
   const R=RBY(), L=BHIST.map((h,i)=>({...h,i})).filter(h=>h.id===BSEL), S=bStats(L), x=S.x;
@@ -812,13 +824,13 @@ function renderBPage(){
     <polyline fill="none" stroke="#f0b542" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${cs.map((c,k)=>px(k)+','+py(c)).join(' ')}"/>${cs.map((c,k)=>`<circle cx="${px(k)}" cy="${py(c)}" r="4" fill="#f0b542"><title>${nf(c)} %</title></circle>`).join('')}</svg>`;
   $('#bpage').innerHTML=`<button class="bback" type="button" id="bback">← Tous les brisages</button>
    <div class="bph">${img(S.last.ic)}<div><h2>${esc(S.last.n)}</h2><span>${x.l?'niv. '+x.l+' · ':''}${esc(x.j||'')} · coût de craft ${fmt(S.cost)}</span></div><button class="addc" type="button" data-bca="${S.last.id}" style="margin-left:auto">Ajouter au Crafteur</button><button class="btn" type="button" id="bagain" style="margin-left:10px">Briser à nouveau</button></div>
-   <div class="psum"><div><small>Brisages</small><b>${L.length}</b></div><div class="${S.tot>=0?'best':''}"><small>Rentabilité totale</small><b class="${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</b><span>moyenne ${(S.avgB>0?'+':'')+fmt(S.avgB)} par brisage</span></div>
-    <div><small>Rentable jusqu'à</small><b>${S.be?nf(S.be)+' %':'—'}</b><span>dernier coef. ${nf(S.last.c)} %</span></div>
+   <div class="psum"><div><small>Brisages</small><b>${S.nb}</b></div><div class="${S.tot>=0?'best':''}"><small>Rentabilité totale</small><b class="${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</b><span>moyenne ${(S.avgB>0?'+':'')+fmt(S.avgB)} par brisage</span></div>
+    <div><small>Rentable jusqu'à</small><b>${S.be?nf(S.be)+' %':'—'}</b><span>dernier coef. ${nf(S.last.c2||S.last.c)} %</span></div>
     <div><small>Encore rentable</small><b>${S.left>0?'≈ '+S.left:S.be&&S.last.c<=S.be?'Non':'—'}</b><span>coef. suivant ≈ ${nf(S.next)} %${S.A.own?'':' (modèle général)'}</span></div></div>
    <div class="bcoefc"><small>Évolution du coefficient</small> <span style="color:var(--mut);font-size:12px">— en pointillé rouge : coefficient limite de rentabilité</span>${svg}</div>
    <div class="bcard"><h3>Tous les brisages</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th>Coef.</th>${rids.map(id=>`<th title="${esc((R[id]||{}).n||'')}">${esc(((R[id]||{}).n||'?').replace('Rune ',''))}</th>`).join('')}<th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>
-    ${[...S.per].reverse().map(p=>{const h=L.find(l=>l.at===p.h.at);return `<tr><td class="l">${bDate(p.h.at)}</td><td class="num">${nf(p.c)} %</td>${rids.map(id=>`<td class="num">${fmt((p.h.runes.find(r=>r.id===id)||{}).q||null)}</td>`).join('')}<td class="num">${fmt(p.val)}</td><td class="num ${p.b>=0?'pos':'neg'}">${(p.b>0?'+':'')+fmt(p.b)}${fuseHtml(p.h.runes,S.cost)}</td><td><button class="x" type="button" data-bdel="${h.i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}
-    <tr style="font-weight:700"><td class="l">Total</td><td></td>${tr.map(t=>`<td class="num">${fmt(t.q)}</td>`).join('')}<td class="num">${fmt(S.per.reduce((a,p)=>a+p.val,0))}</td><td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}${(()=>{const a=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Pa')*0.98-S.cost,0),b=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Ra')*0.98-S.cost,0);return `<small class="fz">Fusion Pa ${(a>0?'+':'')+fmt(a)} · Fusion Ra ${(b>0?'+':'')+fmt(b)}</small>`})()}</td><td></td></tr></tbody></table></div></div>`;
+    ${[...S.per].reverse().map(p=>{const h=L.find(l=>l.at===p.h.at);return `<tr><td class="l">${bDate(p.h.at)}</td><td class="num">${nf(p.h.c)} %${p.h.c2?' → '+nf(p.h.c2)+' %':''}${hn(p.h)>1?'<small class="dt" style="display:block;color:var(--mut);font-size:12px">lot de '+hn(p.h)+'</small>':''}</td>${rids.map(id=>`<td class="num">${fmt((p.h.runes.find(r=>r.id===id)||{}).q||null)}</td>`).join('')}<td class="num">${fmt(p.val)}</td><td class="num ${p.b>=0?'pos':'neg'}">${(p.b>0?'+':'')+fmt(p.b)}${fuseHtml(p.h.runes,S.cost*p.n)}</td><td><button class="x" type="button" data-bdel="${h.i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}
+    <tr style="font-weight:700"><td class="l">Total</td><td></td>${tr.map(t=>`<td class="num">${fmt(t.q)}</td>`).join('')}<td class="num">${fmt(S.per.reduce((a,p)=>a+p.val,0))}</td><td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}${(()=>{const a=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Pa')*0.98-S.cost*hn(h),0),b=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Ra')*0.98-S.cost*hn(h),0);return `<small class="fz">Fusion Pa ${(a>0?'+':'')+fmt(a)} · Fusion Ra ${(b>0?'+':'')+fmt(b)}</small>`})()}</td><td></td></tr></tbody></table></div></div>`;
 }
 $('#v-bris').addEventListener('click',e=>{
   const ca=e.target.closest('[data-bca]');if(ca){addCalc(+ca.dataset.bca,ca);return}
@@ -836,13 +848,13 @@ function renderPrio(){
   $('#pdecn').innerHTML=`La baisse du coefficient dépend de son niveau : un objet à 4 000 % chute beaucoup plus vite qu'un objet à 110 %. ${np?`Modèle recalé sur <b>${np}</b> baisse${np>1?'s':''} observée${np>1?'s':''} dans tes brisages.`:"Modèle calé sur des relevés de joueurs : il se recalera sur tes brisages dès que tu briseras un objet une deuxième fois."}`;
   const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
   const rows=Object.values(g).map(L=>{const S=bStats(L);if(S.cost==null)return null;
-    const modes=[['runes',h=>S.valNow(h)],['fusion Pa',h=>fuseVal(h.runes,'Pa')],['fusion Ra',h=>fuseVal(h.runes,'Ra')]].map(([m,f])=>({m,rate:S.asc.reduce((a,h)=>a+f(h)*0.98/h.c,0)/S.asc.length}));
-    const best=modes.reduce((a,b)=>b.rate>a.rate?b:a), be=best.rate>0?S.cost/best.rate:null, c0=S.last.c;
+    const modes=[['runes',h=>S.valNow(h)],['fusion Pa',h=>fuseVal(h.runes,'Pa')],['fusion Ra',h=>fuseVal(h.runes,'Ra')]].map(([m,f])=>({m,rate:S.asc.reduce((a,h)=>a+f(h)*0.98,0)/S.asc.reduce((a,h)=>a+hn(h)*cMean(h),0)}));
+    const best=modes.reduce((a,b)=>b.rate>a.rate?b:a), be=best.rate>0?S.cost/best.rate:null, c0=S.start;
     const next=Math.round(best.rate*Math.min(c0,4000)-S.cost), L2=bLeft(c0,be,S.A.a,c=>best.rate*c-S.cost);
     return {S,best,be,next,n:L2.n,tot:Math.round(L2.tot),own:S.A.own,nc:S.next}}).filter(r=>r&&r.next>0).sort((a,b)=>$('#psrt').value==='tot'?b.tot-a.tot:b.next-a.next);
   $('#prempty').hidden=!!rows.length;
   $('#prb').innerHTML=rows.map(r=>`<tr><td class="l"><div class="nm">${img(r.S.last.ic)}<div>${esc(r.S.last.n)}${cpb(r.S.last.n)}<small>coût de craft ${fmt(r.S.cost)}</small></div></div></td>
-    <td class="num">${nf(r.S.last.c)} %<small class="dt">${bDate(r.S.last.at)}</small></td><td class="num">${r.be?nf(Math.ceil(r.be))+' %':'—'}</td>
+    <td class="num">${nf(r.S.last.c2||r.S.last.c)} %<small class="dt">${bDate(r.S.last.at)}</small></td><td class="num">${r.be?nf(Math.ceil(r.be))+' %':'—'}</td>
     <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num">≈ ${nf(r.nc)} %</td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec le modèle général (objet brisé une seule fois)" style="color:var(--mut)">*</span>'}</td>
     <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
 }
@@ -856,7 +868,7 @@ function renderDone(){
   if(q&&!rows.length){const m=DATA.items.filter(x=>norm(x.n).includes(q)).slice(0,3).map(x=>esc(x.n));$('#dmsg').innerHTML=`<b>Jamais brisé.</b>${m.length?' Objets correspondants : '+m.join(', ')+'.':''}`}
   else $('#dmsg').textContent=BHIST.length?`${Object.keys(g).length} objets brisés · ${BHIST.length} brisages enregistrés`:'Aucun brisage enregistré pour l\'instant.';
   $('#db').innerHTML=rows.map(S=>`<tr class="it" data-bo="${S.last.id}"><td class="l"><div class="nm">${img(S.last.ic)}<div>${esc(S.last.n)}${cpb(S.last.n)}<small>${S.x.l?'niv. '+S.x.l:''}</small></div></div></td>
-    <td class="num">${S.asc.length}</td><td class="num">${nf(S.last.c)} %<small class="dt" style="display:block;color:var(--mut);font-size:12px">${bDate(S.last.at)}</small></td><td class="num">${fmt(S.cost)}</td>
+    <td class="num">${S.nb}</td><td class="num">${nf(S.last.c2||S.last.c)} %<small class="dt" style="display:block;color:var(--mut);font-size:12px">${bDate(S.last.at)}</small></td><td class="num">${fmt(S.cost)}</td>
     <td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</td><td class="num">${(S.avgB>0?'+':'')+fmt(S.avgB)}</td><td class="num sc">${S.be?nf(S.be)+' %':'—'}</td>
     <td><button class="addc" type="button" data-bca="${S.last.id}">Ajouter</button></td></tr>`).join('');
 }
