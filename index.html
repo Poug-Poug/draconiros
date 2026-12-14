@@ -723,7 +723,7 @@ const RBY=()=>{const m={};((DATA&&DATA.runes)||[]).forEach(r=>m[r.id]=r);return 
 function sugList(el,list,attr){el.innerHTML=list.map(x=>`<button type="button" ${attr}="${x.id}">${img(x.ic)}${esc(x.n)}<small>${x.l!=null?'niv. '+x.l:fmt(x.u)}</small></button>`).join('');el.hidden=!list.length}
 $('#bq').addEventListener('input',()=>{const q=$('#bq').value.trim().toLowerCase();if(q.length<2){$('#bsug').hidden=true;return}
   sugList($('#bsug'),DATA.items.filter(x=>x.n.toLowerCase().includes(q)).slice(0,12),'data-bi')});
-$('#bsug').addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(!b)return;BCUR.id=+b.dataset.bi;$('#bq').value=BYID[BCUR.id].n;BCUR.runes=(BYID[BCUR.id].rn||[]).map(id=>({id,q:''}));$('#bsug').hidden=true;renderBris()});
+$('#bsug').addEventListener('click',e=>{const b=e.target.closest('[data-bi]');if(!b)return;BCUR.id=+b.dataset.bi;$('#bq').value=BYID[BCUR.id].n;BCUR.runes=baseRunes(BYID[BCUR.id]).map(id=>({id,q:''}));$('#bsug').hidden=true;renderBris()});
 $('#brq').addEventListener('input',()=>{const q=$('#brq').value.trim().toLowerCase();if(!q){$('#brsug').hidden=true;return}
   sugList($('#brsug'),(DATA.runes||[]).filter(r=>r.n.toLowerCase().includes(q)).slice(0,12),'data-br')});
 $('#brsug').addEventListener('click',e=>{const b=e.target.closest('[data-br]');if(!b)return;const id=+b.dataset.br;if(!BCUR.runes.some(r=>r.id===id))BCUR.runes.push({id,q:''});
@@ -740,6 +740,8 @@ function fuseVal(runes,to){const R=RBY(),N={};Object.values(R).forEach(r=>N[r.n]
   return v}
 const fuseHtml=(runes,cost)=>{const a=Math.round(fuseVal(runes,'Pa')*0.98-cost),b=Math.round(fuseVal(runes,'Ra')*0.98-cost);
   return `<small class="fz">Fusion Pa ${(a>0?'+':'')+fmt(a)} · Fusion Ra ${(b>0?'+':'')+fmt(b)}</small>`};
+// Au brisage on ne reçoit que les runes de base (pas de Pa, Ra, Ta…)
+const baseRunes=x=>{const R=RBY();return (x&&x.rn||[]).filter(id=>R[id]&&!/^Rune (Pa|Ra|Ta|Pata|Rata) /.test(R[id].n))};
 function brisVal(runes){const R=RBY();return runes.reduce((a,r)=>a+(numOut(r.q)||0)*((R[r.id]||{}).u||0),0)}
 function renderBris(){
   const x=BCUR.id&&BYID[BCUR.id], R=RBY();
@@ -818,7 +820,7 @@ $('#v-bris').addEventListener('click',e=>{
   const ca=e.target.closest('[data-bca]');if(ca){addCalc(+ca.dataset.bca,ca);return}
   const d=e.target.closest('[data-bdel]');if(d){BHIST.splice(+d.dataset.bdel,1);saveBris();renderBHist();return}
   if(e.target.closest('#bback')){BSEL=null;renderBHist();return}
-  if(e.target.closest('#bagain')){const x=BYID[BSEL];BSEL=null;if(x){BCUR.id=x.id;BCUR.runes=(x.rn||[]).map(id=>({id,q:''}));$('#bq').value=x.n}renderBris();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(e.target.closest('#bagain')){const x=BYID[BSEL];BSEL=null;if(x){BCUR.id=x.id;BCUR.runes=baseRunes(x).map(id=>({id,q:''}));$('#bq').value=x.n}renderBris();window.scrollTo({top:0,behavior:'smooth'});return}
   const o=e.target.closest('[data-bo]');if(o){BSEL=+o.dataset.bo;renderBHist();window.scrollTo({top:0,behavior:'smooth'})}});
 
 // ---------- À briser : priorités ----------
