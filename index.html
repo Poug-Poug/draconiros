@@ -197,9 +197,8 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .bh details{font-size:13px;color:var(--mut)}.bh summary{cursor:pointer}.bh table{width:100%;margin-top:6px}.bh td,.bh th{padding:4px 6px;font-size:13px}
 </style>
 <section class="wrap" id="v-prio" hidden>
-  <div class="row pctl"><div class="f"><span>Baisse du coefficient par brisage</span><div class="lv"><input type="text" inputmode="decimal" id="pdec" style="width:110px"><span>%</span></div></div>
-    <div class="pintro" id="pdecn" style="align-self:end;margin:0 0 12px"></div></div>
-  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
+  <div class="pintro" id="pdecn" style="margin-bottom:12px"></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th>Coef. suivant</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
   <div class="empty" id="prempty" hidden>Aucun objet rentable pour l'instant : enregistre des brisages dans le Briseur.</div>
   <div class="pintro" style="margin-top:10px">Classement à partir de tes brisages enregistrés, au prix du jour des runes, avec la meilleure option : vendre les runes telles quelles ou les fusionner en Pa ou en Ra. Le coefficient peut avoir changé depuis ton dernier brisage si d'autres joueurs ont brisé l'objet.</div>
 </section>
@@ -753,6 +752,15 @@ $('#bsave').addEventListener('click',()=>{const x=BYID[BCUR.id];if(!x)return;
   BHIST.unshift({at:Date.now(),id:x.id,n:x.n,ic:x.ic,cost:x.cost,c:numOut($('#bcoef').value),runes:BCUR.runes.filter(r=>numOut(r.q)).map(r=>({id:r.id,q:numOut(r.q)})),v:brisVal(BCUR.runes)});
   saveBris();BCUR={id:null,runes:[]};$('#bq').value='';$('#bcoef').value='';bubble($('#bsave'),'Enregistré ✓');renderBris()});
 let BSEL=null;
+// Baisse du coefficient : plus il est haut, plus il chute. Modèle c' = c ÷ (1 + k × (c/100)^2,15), au plus divisé par 4,
+// calé sur des relevés de joueurs (131 % → 71 % en 33 brisages ; 1000 % → 250-300 % en 1 brisage), puis recalé sur tes propres brisages.
+const BEXP=2.15, BA0=0.0187, BFLOOR=0.25;
+const nextCoef=(c,k)=>c*Math.max(BFLOOR,1/(1+k*Math.pow(c/100,BEXP)));
+function fitA(pairs){const v=pairs.filter(([c1,c2])=>c1>0&&c2>0&&c2<c1&&c2/c1>BFLOOR).map(([c1,c2])=>(c1/c2-1)/Math.pow(c1/100,BEXP)).sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:null}
+function bPairs(L){const a=[...L].sort((x,y)=>x.at-y.at),p=[];for(let k=1;k<a.length;k++)p.push([a[k-1].c,a[k].c]);return p}
+function bA(L){const own=fitA(bPairs(L));if(own)return {a:own,own:true};const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
+  const all=fitA(Object.values(g).flatMap(bPairs));return {a:all||BA0,own:false,cal:!!all}}
+function bLeft(c0,be,a,profit){let n=0,tot=0,c=c0;if(be&&c0>be){while(c>be&&n<500){tot+=profit(Math.min(c,4000));n++;c=nextCoef(c,a)}}return {n,tot}}
 function bStats(L){
   const R=RBY(), asc=[...L].sort((a,b)=>a.at-b.at), last=asc[asc.length-1], x=BYID[last.id]||{}, cost=x.cost??last.cost;
   const valNow=h=>h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0);
@@ -760,13 +768,13 @@ function bStats(L){
   const tot=per.reduce((a,p)=>a+p.b,0), avgB=tot/per.length;
   const rate=per.reduce((a,p)=>a+p.val*0.98/p.c,0)/per.length, be=rate>0?Math.ceil(cost/rate):null;
   let dec=null;if(per.length>1){const r=[];for(let k=1;k<per.length;k++)if(per[k-1].c>0)r.push(per[k].c/per[k-1].c);const gm=Math.exp(r.reduce((a,v)=>a+Math.log(v),0)/r.length);if(gm<1)dec=gm}
-  const left=be&&dec&&last.c>be?Math.floor(Math.log(be/last.c)/Math.log(dec)):null;
-  return {asc,last,x,cost,per,tot,avgB,be,dec,left,valNow};
+  const A=bA(L), left=be?bLeft(last.c,be,A.a,c=>rate*c-cost).n:null;
+  return {asc,last,x,cost,per,tot,avgB,be,dec,left,valNow,A,next:Math.round(nextCoef(last.c,A.a))};
 }
 function bChips(S){return `<span>Dernier coef. <b>${nf(S.last.c)} %</b></span><span class="${S.avgB>=0?'pos':'neg'}">Rentabilité moyenne <b>${(S.avgB>0?'+':'')+fmt(S.avgB)}</b></span>
   <span class="gd" title="En dessous de ce coefficient, briser cet objet fait perdre des kamas">Rentable jusqu'à <b>${S.be?nf(S.be)+' %':'—'}</b></span>
   ${S.dec?`<span title="Baisse moyenne du coefficient entre deux brisages">Baisse par brisage <b>${nf(Math.round((1-S.dec)*1000)/10)} %</b></span>`:''}
-  ${S.left!=null?`<span class="gd">Encore rentable <b>≈ ${S.left} brisage${S.left>1?'s':''}</b></span>`:S.be&&S.last.c<=S.be?'<span class="neg"><b>Plus rentable</b></span>':''}`}
+  ${S.left>0?`<span class="gd">Encore rentable <b>≈ ${S.left} brisage${S.left>1?'s':''}</b></span>`:S.be&&S.last.c<=S.be?'<span class="neg"><b>Plus rentable</b></span>':''}`}
 function addCalc(id,btn){const c=CALC.find(c=>c.id===id);c?c.q+=1:CALC.push({id,q:1});store.set('calc',CALC);CARTOPEN=true;CARTMINI=true;if(btn)bubble(btn,'Ajouté au Crafteur ✓')}
 const bDate=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderBHist(){
@@ -793,7 +801,7 @@ function renderBPage(){
    <div class="bph">${img(S.last.ic)}<div><h2>${esc(S.last.n)}</h2><span>${x.l?'niv. '+x.l+' · ':''}${esc(x.j||'')} · coût de craft ${fmt(S.cost)}</span></div><button class="addc" type="button" data-bca="${S.last.id}" style="margin-left:auto">Ajouter au Crafteur</button><button class="btn" type="button" id="bagain" style="margin-left:10px">Briser à nouveau</button></div>
    <div class="psum"><div><small>Brisages</small><b>${L.length}</b></div><div class="${S.tot>=0?'best':''}"><small>Rentabilité totale</small><b class="${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</b><span>moyenne ${(S.avgB>0?'+':'')+fmt(S.avgB)} par brisage</span></div>
     <div><small>Rentable jusqu'à</small><b>${S.be?nf(S.be)+' %':'—'}</b><span>dernier coef. ${nf(S.last.c)} %</span></div>
-    <div><small>Encore rentable</small><b>${S.left!=null?'≈ '+S.left:S.be&&S.last.c<=S.be?'Non':'—'}</b><span>${S.dec?'baisse de '+nf(Math.round((1-S.dec)*1000)/10)+' % par brisage':'2 brisages minimum pour estimer'}</span></div></div>
+    <div><small>Encore rentable</small><b>${S.left>0?'≈ '+S.left:S.be&&S.last.c<=S.be?'Non':'—'}</b><span>coef. suivant ≈ ${nf(S.next)} %${S.A.own?'':' (modèle général)'}</span></div></div>
    <div class="bcoefc"><small>Évolution du coefficient</small> <span style="color:var(--mut);font-size:12px">— en pointillé rouge : coefficient limite de rentabilité</span>${svg}</div>
    <div class="bcard"><h3>Tous les brisages</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th>Coef.</th>${rids.map(id=>`<th title="${esc((R[id]||{}).n||'')}">${esc(((R[id]||{}).n||'?').replace('Rune ',''))}</th>`).join('')}<th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>
     ${[...S.per].reverse().map(p=>{const h=L.find(l=>l.at===p.h.at);return `<tr><td class="l">${bDate(p.h.at)}</td><td class="num">${nf(p.c)} %</td>${rids.map(id=>`<td class="num">${fmt((p.h.runes.find(r=>r.id===id)||{}).q||null)}</td>`).join('')}<td class="num">${fmt(p.val)}</td><td class="num ${p.b>=0?'pos':'neg'}">${(p.b>0?'+':'')+fmt(p.b)}${fuseHtml(p.h.runes,S.cost)}</td><td><button class="x" type="button" data-bdel="${h.i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}
@@ -811,23 +819,20 @@ function globalDec(){const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
   Object.values(g).forEach(L=>{const a=[...L].sort((x,y)=>x.at-y.at);for(let k=1;k<a.length;k++)if(a[k-1].c>0&&a[k].c<a[k-1].c)r.push(a[k].c/a[k-1].c)});
   return r.length?{d:1-Math.exp(r.reduce((a,v)=>a+Math.log(v),0)/r.length),n:r.length}:null}
 function renderPrio(){
-  const gd=globalDec(); if($('#pdec').value===''&&!$('#pdec').dataset.touched)$('#pdec').value=gd?nf(Math.round(gd.d*1000)/10):'10';
-  const d=Math.min(0.9,Math.max(0.001,parseFloat($('#pdec').value.replace(',','.'))/100||0.1));
-  $('#pdecn').textContent=gd?`Mesurée sur tes brisages (${gd.n} baisse${gd.n>1?'s':''} observée${gd.n>1?'s':''}) — modifiable.`:"Hypothèse : aucun objet n'a encore été brisé deux fois. Ajuste-la selon ce que tu observes en jeu.";
+  const g0={};BHIST.forEach(h=>(g0[h.id]=g0[h.id]||[]).push(h));const np=Object.values(g0).flatMap(bPairs).filter(([a,b])=>b<a).length;
+  $('#pdecn').innerHTML=`La baisse du coefficient dépend de son niveau : un objet à 4 000 % chute beaucoup plus vite qu'un objet à 110 %. ${np?`Modèle recalé sur <b>${np}</b> baisse${np>1?'s':''} observée${np>1?'s':''} dans tes brisages.`:"Modèle calé sur des relevés de joueurs : il se recalera sur tes brisages dès que tu briseras un objet une deuxième fois."}`;
   const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
   const rows=Object.values(g).map(L=>{const S=bStats(L);if(S.cost==null)return null;
     const modes=[['runes',h=>S.valNow(h)],['fusion Pa',h=>fuseVal(h.runes,'Pa')],['fusion Ra',h=>fuseVal(h.runes,'Ra')]].map(([m,f])=>({m,rate:S.asc.reduce((a,h)=>a+f(h)*0.98/h.c,0)/S.asc.length}));
     const best=modes.reduce((a,b)=>b.rate>a.rate?b:a), be=best.rate>0?S.cost/best.rate:null, c0=S.last.c;
-    const dd=S.dec?1-S.dec:d, next=Math.round(best.rate*c0-S.cost);
-    let n=0,tot=0,c=c0;if(be&&c0>be){while(c>be&&n<500){tot+=best.rate*c-S.cost;n++;c*=1-dd}}
-    return {S,best,be,next,n,tot:Math.round(tot),own:!!S.dec}}).filter(r=>r&&r.next>0).sort((a,b)=>b.tot-a.tot);
+    const next=Math.round(best.rate*Math.min(c0,4000)-S.cost), L2=bLeft(c0,be,S.A.a,c=>best.rate*c-S.cost);
+    return {S,best,be,next,n:L2.n,tot:Math.round(L2.tot),own:S.A.own,nc:S.next}}).filter(r=>r&&r.next>0).sort((a,b)=>b.tot-a.tot);
   $('#prempty').hidden=!!rows.length;
   $('#prb').innerHTML=rows.map(r=>`<tr><td class="l"><div class="nm">${img(r.S.last.ic)}<div>${esc(r.S.last.n)}${cpb(r.S.last.n)}<small>coût de craft ${fmt(r.S.cost)}</small></div></div></td>
     <td class="num">${nf(r.S.last.c)} %<small class="dt">${bDate(r.S.last.at)}</small></td><td class="num">${r.be?nf(Math.ceil(r.be))+' %':'—'}</td>
-    <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec la baisse par brisage choisie en haut" style="color:var(--mut)">*</span>'}</td>
+    <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num">≈ ${nf(r.nc)} %</td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec le modèle général (objet brisé une seule fois)" style="color:var(--mut)">*</span>'}</td>
     <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
 }
-$('#pdec').addEventListener('input',()=>{$('#pdec').dataset.touched=1;renderPrio()});
 $('#prb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a)addCalc(+a.dataset.bca,a)});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
