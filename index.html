@@ -70,7 +70,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     <button role="tab" id="t-crafts" aria-selected="true">Items</button>
     <button role="tab" id="t-calc" aria-selected="false">Crafteur</button>
     <button role="tab" id="t-pet" aria-selected="false">Familiers</button>
-    <button role="tab" id="t-bris" aria-selected="false">Brisage</button>
+    <button role="tab" id="t-bris" aria-selected="false">Briseur</button>
     <button role="tab" id="t-favoris" aria-selected="false" style="margin-left:auto">Favoris</button>
   </nav>
 </div></header>
@@ -742,7 +742,7 @@ $('#brunes').addEventListener('click',e=>{const b=e.target.closest('[data-rx]');
 $('#bcoef').addEventListener('input',()=>{$('#bsave').disabled=!(BCUR.id&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)))});
 $('#bsave').addEventListener('click',()=>{const x=BYID[BCUR.id];if(!x)return;
   BHIST.unshift({at:Date.now(),id:x.id,n:x.n,ic:x.ic,cost:x.cost,c:numOut($('#bcoef').value),runes:BCUR.runes.filter(r=>numOut(r.q)).map(r=>({id:r.id,q:numOut(r.q)})),v:brisVal(BCUR.runes)});
-  saveBris();BCUR.runes=BCUR.runes.map(r=>({id:r.id,q:''}));$('#bcoef').value='';bubble($('#bsave'),'Enregistré ✓');renderBris()});
+  saveBris();BCUR={id:null,runes:[]};$('#bq').value='';$('#bcoef').value='';bubble($('#bsave'),'Enregistré ✓');renderBris()});
 let BSEL=null;
 function bStats(L){
   const R=RBY(), asc=[...L].sort((a,b)=>a.at-b.at), last=asc[asc.length-1], x=BYID[last.id]||{}, cost=x.cost??last.cost;
