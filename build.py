@@ -74,7 +74,20 @@ def build():
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
                     'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
-    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg)}
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz)}
+
+# Familiers : XP par unité de chaque ressource (relevée sur Astrub.net), prix moyen MizanBot
+def pet(avg, miz):
+    src = L('petxp.json', None)
+    if not src: return {}
+    icons = L('icons.json', {}); out = []
+    for i, xp in src['xp'].items():
+        pr = avg(i)
+        r = miz.get(i) or {}
+        if not pr or pr < 10 or xp <= 0 or ((r.get('game') or {}).get('unverified') == 'outlier'): continue   # prix aberrants exclus
+        out.append({'id': int(i), 'n': r.get('name') or i, 'ic': icons.get(i) or r.get('icon'), 'xp': xp, 'u': round(pr), 'kx': pr / xp})
+    out.sort(key=lambda x: x['kx'])
+    return {'levels': src['levels'], 'food': out}
 
 # Percepteurs : prospection 200, 1000 pods ; potion de la tranche de niveau de la zone
 PODS = 1000

@@ -68,6 +68,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
   <nav role="tablist" id="subnav">
     <button role="tab" id="t-crafts" aria-selected="true">Items</button>
     <button role="tab" id="t-calc" aria-selected="false">Crafteur</button>
+    <button role="tab" id="t-pet" aria-selected="false">Familiers</button>
     <button role="tab" id="t-favoris" aria-selected="false" style="margin-left:auto">Favoris</button>
   </nav>
 </div></header>
@@ -154,6 +155,23 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .he .its{flex:1;display:flex;flex-wrap:wrap;gap:6px 14px}.he .its span{display:flex;align-items:center;gap:6px}
 .he .tot{white-space:nowrap;color:var(--mut);font-size:13px;padding-top:6px}
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
+</style>
+<section class="wrap" id="v-pet" hidden>
+  <div class="row pctl">
+    <div class="f"><span>Niveau actuel</span><input type="number" id="pl0" min="0" max="99" value="0"></div>
+    <div class="f"><span>XP dans ce niveau</span><input type="text" inputmode="numeric" class="nb" id="px0" value="0"></div>
+    <div class="f"><span>Niveau visé</span><input type="number" id="pl1" min="1" max="100" value="100"></div>
+    <div class="f s"><span>Rechercher</span><input type="search" id="pfq" placeholder="Ressource…" autocomplete="off"></div>
+  </div>
+  <div class="psum" id="psum"></div>
+  <div class="scroll"><table><thead><tr><th class="l">Nourriture</th><th>XP / unité</th><th>Prix moyen</th><th>Kamas / XP</th><th>Quantité à donner</th><th>Budget total</th></tr></thead><tbody id="pfb"></tbody></table></div>
+  <div class="pintro" style="margin-top:10px">XP par ressource relevée sur Astrub.net, prix moyens MizanBot. Les prix aberrants sont exclus.</div>
+</section>
+<style>
+#v-pet{padding:18px 16px 40px}#v-pet input[type=number]{width:120px}
+.psum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.psum div{background:var(--pan2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:180px}
+.psum small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.psum b{font:700 20px Sora,Inter,sans-serif;font-variant-numeric:tabular-nums}.psum span{font-size:13px;color:var(--mut)}
+.psum .best{border-color:#f0b54266;background:#f0b5420d}.psum .best b{color:var(--gold2)}
 </style>
 <section class="wrap" id="v-perco" hidden>
   <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; coffres, monstres d'événement et archimonstres exclus ; boss comptés seulement dans les donjons. Chances par monstre vaincu, moyenne des monstres de la zone.</div>
@@ -289,7 +307,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco()}
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -422,16 +440,17 @@ function addCalc(){
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
 function setView(v){
-  VIEW=v; const pc=v==='perco'; if(!pc)LASTAT=v;
-  ['crafts','favoris','calc'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
+  VIEW=v; const pc=v==='perco', pt=v==='pet'; if(!pc)LASTAT=v;
+  ['crafts','favoris','calc','pet'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
   $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',pc); $('#subnav').hidden=pc;
-  $('#ctl').hidden=v==='calc'||pc; $('#v-table').hidden=v==='calc'||pc; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc; $('#v-perco').hidden=!pc;
+  $('#ctl').hidden=v==='calc'||pc||pt; $('#v-table').hidden=v==='calc'||pc||pt; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt; $('#v-perco').hidden=!pc; $('#v-pet').hidden=!pt;
+  if(pt&&window.CARTREADY)renderPet();
   if(pc&&window.CARTREADY)renderPerco();
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
-['crafts','favoris','calc'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco'].includes(h)&&h!==VIEW)setView(h)});
+['crafts','favoris','calc','pet'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet'].includes(h)&&h!==VIEW)setView(h)});
 let LASTAT='crafts';
 $('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
@@ -513,7 +532,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||!CALC.length||!DATA){el.hidden=true;return}
+  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -571,6 +590,22 @@ $('#pb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c
   const r=e.target.closest('[data-pz]');if(!r)return;const id=+r.dataset.pz;POPEN.has(id)?POPEN.delete(id):POPEN.add(id);renderPerco()});
 ['#pmin','#pmax','#ptype'].forEach(s=>$(s).addEventListener('change',renderPerco));$('#pq').addEventListener('input',renderPerco);
 fillPerco();['#pmin','#pmax','#ptype'].forEach(s=>makeDD($(s)));
+
+// ---------- Familiers ----------
+function petNeed(){const P=DATA&&DATA.pet;if(!P||!P.levels)return 0;const Lv=P.levels;
+  const l0=Math.max(0,Math.min(99,+$('#pl0').value||0)), l1=Math.max(l0+1,Math.min(100,+$('#pl1').value||100)), x0=numOut($('#px0').value)||0;
+  return Math.max(0,Lv[l1]-Lv[l0]-x0)}
+function renderPet(){
+  const P=(DATA&&DATA.pet)||{}, F=P.food||[], need=petNeed(), q=$('#pfq').value.trim().toLowerCase();
+  const cr=F.find(f=>f.id===20125), best=F[0];
+  $('#psum').innerHTML=`<div><small>XP à gagner</small><b>${fmt(need)}</b><span>Niv. ${+$('#pl0').value||0} → ${+$('#pl1').value||100}</span></div>
+   <div><small>En croquettes enrichies</small><b>${fmt(Math.ceil(need/500))}</b><span>${cr?fmt(Math.ceil(need/500)*cr.u)+' kamas':'prix inconnu'}</span></div>
+   ${best?`<div class="best"><small>Meilleure nourriture</small><b>${fmt(Math.ceil(need/best.xp)*best.u)}</b><span>${fmt(Math.ceil(need/best.xp))} × ${esc(best.n)}</span></div>`:''}`;
+  const L=F.filter(f=>!q||f.n.toLowerCase().includes(q)).slice(0,q?200:60);
+  $('#pfb').innerHTML=L.map(f=>{const n=Math.ceil(need/f.xp);return `<tr><td class="l"><div class="nm">${img(f.ic)}<div>${esc(f.n)}${cpb(f.n)}</div></div></td>
+    <td class="num">${nf(f.xp,{maximumFractionDigits:2})}</td><td class="num">${fmt(f.u)}</td><td class="num sc">${nf(f.kx,{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td class="num">${fmt(n)}</td><td class="num">${fmt(n*f.u)}</td></tr>`}).join('');
+}
+['#pl0','#pl1','#px0','#pfq'].forEach(s=>$(s).addEventListener('input',renderPet));
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
@@ -594,7 +629,7 @@ $('#btnRef').addEventListener('click',async()=>{
 });
 (async()=>{
   FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]);
-  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco'].includes(h)?h:'crafts';
+  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet'].includes(h)?h:'crafts';
   try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);
