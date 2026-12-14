@@ -208,9 +208,9 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
   <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Brisages</th><th>Dernier coef.</th><th>Coût de craft</th><th>Bénéfice réalisé</th><th>Moyenne / brisage</th><th>Rentable jusqu'à</th><th></th></tr></thead><tbody id="db"></tbody></table></div>
 </section>
 <section class="wrap" id="v-prio" hidden>
-  <div class="row pctl"><div class="f"><span>Trier par</span><select id="psrt" aria-label="Trier par"><option value="next">Bénéfice au prochain brisage</option><option value="tot">Bénéfice total estimé</option></select></div></div>
+  <div class="row pctl"><div class="f"><span>Trier par</span><select id="psrt" aria-label="Trier par"><option value="next">Bénéfice au prochain brisage</option><option value="sc">Score</option><option value="tot">Bénéfice total estimé</option></select></div></div>
   <div class="pintro" id="pdecn" style="margin-bottom:12px"></div>
-  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th>Coef. suivant</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th title="Bénéfice au prochain brisage ÷ √coût de craft">Score</th><th>Coef. suivant</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
   <div class="empty" id="prempty" hidden>Aucun objet rentable pour l'instant : enregistre des brisages dans le Briseur.</div>
   <div class="pintro" style="margin-top:10px">Classement à partir de tes brisages enregistrés, au prix du jour des runes, avec la meilleure option : vendre les runes telles quelles ou les fusionner en Pa ou en Ra. Le coefficient peut avoir changé depuis ton dernier brisage si d'autres joueurs ont brisé l'objet.</div>
 </section>
@@ -856,11 +856,11 @@ function renderPrio(){
     const modes=[['runes',h=>S.valNow(h)],['fusion Pa',h=>fuseVal(h.runes,'Pa')],['fusion Ra',h=>fuseVal(h.runes,'Ra')]].map(([m,f])=>({m,rate:S.asc.reduce((a,h)=>a+f(h)*0.98,0)/S.asc.reduce((a,h)=>a+hn(h)*cMean(h),0)}));
     const best=modes.reduce((a,b)=>b.rate>a.rate?b:a), be=best.rate>0?S.cost/best.rate:null, c0=S.start;
     const next=Math.round(best.rate*Math.min(c0,4000)-S.cost), L2=bLeft(c0,be,S.A.a,c=>best.rate*c-S.cost);
-    return {S,best,be,next,n:L2.n,tot:Math.round(L2.tot),own:S.A.own,nc:S.next}}).filter(r=>r&&r.next>0).sort((a,b)=>$('#psrt').value==='tot'?b.tot-a.tot:b.next-a.next);
+    return {S,best,be,next,n:L2.n,tot:Math.round(L2.tot),own:S.A.own,nc:S.next,sc:S.cost>0?Math.round(next/Math.sqrt(S.cost)*10)/10:null}}).filter(r=>r&&r.next>0).sort((a,b)=>{const k=$('#psrt').value;return k==='tot'?b.tot-a.tot:k==='sc'?(b.sc??-1)-(a.sc??-1):b.next-a.next});
   $('#prempty').hidden=!!rows.length;
   $('#prb').innerHTML=rows.map(r=>`<tr><td class="l"><div class="nm">${img(r.S.last.ic)}<div>${esc(r.S.last.n)}${cpb(r.S.last.n)}<small>coût de craft ${fmt(r.S.cost)}</small></div></div></td>
     <td class="num">${nf(r.S.last.c2||r.S.last.c)} %<small class="dt">${bDate(r.S.last.at)}</small></td><td class="num">${r.be?nf(Math.ceil(r.be))+' %':'—'}</td>
-    <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num">≈ ${nf(r.nc)} %</td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec le modèle général (objet brisé une seule fois)" style="color:var(--mut)">*</span>'}</td>
+    <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num sc" title="Bénéfice au prochain brisage ÷ √coût de craft">${r.sc==null?'—':nf(r.sc)}</td><td class="num">≈ ${nf(r.nc)} %</td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec le modèle général (objet brisé une seule fois)" style="color:var(--mut)">*</span>'}</td>
     <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
 }
 $('#psrt').addEventListener('change',renderPrio);makeDD($('#psrt'));
