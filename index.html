@@ -185,6 +185,7 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .bsug button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:8px;padding:7px 10px;cursor:pointer;color:var(--ink);text-align:left;font-size:14px}.bsug button:hover{background:#f0b54214}.bsug small{color:var(--mut);margin-left:auto}
 .bit{display:flex;align-items:center;gap:12px;background:var(--pan2);border-radius:12px;padding:10px 12px}.bit b{display:block}.bit span{color:var(--mut);font-size:13px}.bit .bc{margin-left:auto;text-align:right}.bit .bc b{font-size:18px;color:var(--gold2)}
 .brow{display:grid;grid-template-columns:28px minmax(0,1fr) 90px 110px 30px;gap:8px;align-items:center;font-size:14px}.brow input{height:36px;padding:0 10px}.brow .num{text-align:right;font-variant-numeric:tabular-nums}
+.blast{font-size:13px;color:var(--mut);padding:2px 4px}.blast b{color:var(--gold2)}
 .bres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bres div{background:var(--pan2);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}.bres small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.bres b{font-size:18px;font-variant-numeric:tabular-nums}
 .fz{display:block;font-size:11.5px;color:#b9a2ff;font-weight:600;margin-top:2px;white-space:nowrap}.bres .pos b{color:var(--ok)}.bres .neg b{color:var(--bad)}
 .bh{border-bottom:1px solid #1d2531;padding:10px 0;display:grid;gap:6px}.bh .t{display:flex;align-items:center;gap:10px}.bh .t b{flex:1}.bh .k{display:flex;gap:8px;flex-wrap:wrap}
@@ -746,7 +747,9 @@ const baseRunes=x=>{const R=RBY();return (x&&x.rn||[]).filter(id=>R[id]&&!/^Rune
 function brisVal(runes){const R=RBY();return runes.reduce((a,r)=>a+(numOut(r.q)||0)*((R[r.id]||{}).u||0),0)}
 function renderBris(){
   const x=BCUR.id&&BYID[BCUR.id], R=RBY();
-  $('#bitem').innerHTML=x?`<div class="bit">${img(x.ic)}<div><b>${esc(x.n)}</b><span>niv. ${x.l} · ${esc(x.j)}</span></div><div class="bc"><span>Coût de craft</span><b>${fmt(x.cost)}</b></div></div>`:'';
+  const lh=x&&BHIST.filter(h=>h.id===x.id).sort((a,b)=>b.at-a.at)[0];
+  $('#bitem').innerHTML=x?`<div class="bit">${img(x.ic)}<div><b>${esc(x.n)}</b><span>niv. ${x.l} · ${esc(x.j)}</span></div><div class="bc"><span>Coût de craft</span><b>${fmt(x.cost)}</b></div></div>
+    <div class="blast">${lh?`Dernier brisage : <b>${nf(lh.c)} %</b> le ${bDate(lh.at)}`:'Jamais brisé'}</div>`:'';
   $('#brunes').innerHTML=BCUR.runes.map(r=>{const u=(R[r.id]||{}).u,n=numOut(r.q)||0;return `<div class="brow">${img((R[r.id]||{}).ic)}<span>${esc((R[r.id]||{}).n||'?')} <small style="color:var(--mut)">${fmt(u)} /u</small></span>
     <input type="text" inputmode="numeric" class="nb" data-rq="${r.id}" value="${esc(r.q)}" placeholder="Qté" aria-label="Quantité"><span class="num">${fmt(n*u)}</span><button class="x" type="button" data-rx="${r.id}" aria-label="Retirer">×</button></div>`}).join('');
   const v=brisVal(BCUR.runes), net=Math.round(v*0.98), ben=x&&x.cost!=null?net-x.cost:null;
