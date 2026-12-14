@@ -74,7 +74,17 @@ def build():
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
                     'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
-    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz)}
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz)}
+
+# Quête du Dofus Ocre : âmes à rapporter, prix de « Âme capturée : X » à l'HDV
+def ocre(avg, miz):
+    steps = L('ocre.json', None)
+    if not steps: return []
+    by = {(r.get('name') or ''): str(r['gid']) for r in miz.values()}
+    for st in steps:
+        for m in st['m']:
+            i = by.get('Âme capturée : ' + m['n']); m['u'] = round(avg(i)) if i and avg(i) else None
+    return steps
 
 # Familiers : XP par unité de chaque ressource (relevée sur Astrub.net), prix moyen MizanBot
 def pet(avg, miz):

@@ -58,6 +58,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     <div class="menu" role="tablist" aria-label="Sections">
       <button role="tab" id="m-atelier" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>L'Atelier</button>
       <button role="tab" id="m-perco" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6"/><path d="M6 9v11h12V9"/><path d="M10 20v-5h4v5"/></svg>Percepteurs</button>
+      <button role="tab" id="m-ocre" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 3.2 6 6.4 6 9.6A6 6 0 0 1 6 12.6C6 9.4 8 6.2 12 3z"/><path d="M12 21v-6M9.5 15.5L12 18l2.5-2.5"/></svg>Moisson</button>
     </div>
     <div class="ref">
       <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
@@ -155,6 +156,27 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .he .its{flex:1;display:flex;flex-wrap:wrap;gap:6px 14px}.he .its span{display:flex;align-items:center;gap:6px}
 .he .tot{white-space:nowrap;color:var(--mut);font-size:13px;padding-top:6px}
 @media(max-width:800px){.cgrid{grid-template-columns:1fr}.add input[type=text]{width:100%}}
+</style>
+<section class="wrap" id="v-ocre" hidden>
+  <div class="pintro">Quête <b>L'éternelle moisson</b> (Dofus Ocre) : coche les âmes déjà rapportées. Prix moyen HDV de chaque « Âme capturée ».</div>
+  <div class="psum" id="osum"></div>
+  <div class="row pctl">
+    <div class="f"><span>Étape</span><select id="ostep" aria-label="Étape"></select></div>
+    <div class="f"><span>Type</span><select id="otype" aria-label="Type"><option value="">Tous</option><option value="a">Archimonstres</option><option value="m">Monstres</option><option value="b">Boss</option></select></div>
+    <div class="f"><span>Affichage</span><select id="ohide" aria-label="Affichage"><option value="1">À rapporter</option><option value="">Toutes les âmes</option></select></div>
+    <div class="f s"><span>Rechercher</span><input type="search" id="oq" placeholder="Monstre ou zone…" autocomplete="off"></div>
+  </div>
+  <div id="olist"></div>
+</section>
+<style>
+#v-ocre{padding:18px 16px 40px}
+.obar{height:8px;border-radius:8px;background:#ffffff12;overflow:hidden;margin-top:6px;width:220px}.obar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffd27a);border-radius:8px}
+.ostep{margin:18px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.ostep h3{margin:0;font:700 17px Sora,Inter,sans-serif}.ostep span{color:var(--mut);font-size:13px}
+.orow{display:grid;grid-template-columns:auto 44px minmax(0,1.3fr) minmax(0,1.6fr) 130px;gap:12px;align-items:center;padding:8px 10px;border-bottom:1px solid #1d2531}
+.orow:hover{background:#ffffff05}.orow.got .on{color:var(--mut);text-decoration:line-through}.orow.got img{opacity:.35}.orow.got .ow,.orow.got .op{color:var(--mut)}
+.orow img.mon{width:40px;height:40px;object-fit:contain}.orow .on{font-weight:600}.orow .on small{display:block;font-weight:400;color:var(--mut);font-size:12px;text-decoration:none}
+.orow .ow{font-size:13px;color:#c9d1dd}.orow .op{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:20px;padding:0 8px;margin-left:6px;vertical-align:2px}.tag.a{color:#ffb86b;background:#ff8a001a;border:1px solid #ff8a0055}.tag.b{color:#c9a4ff;background:#8b5cf61f;border:1px solid #8b5cf655}
 </style>
 <section class="wrap" id="v-pet" hidden>
   <div class="row pctl">
@@ -307,7 +329,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet()}
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -440,19 +462,19 @@ function addCalc(){
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
 function setView(v){
-  VIEW=v; const pc=v==='perco', pt=v==='pet'; if(!pc)LASTAT=v;
+  VIEW=v; const pc=v==='perco'||v==='ocre', po=v==='ocre', pt=v==='pet'; if(!pc)LASTAT=v;
   ['crafts','favoris','calc','pet'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
-  $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',pc); $('#subnav').hidden=pc;
-  $('#ctl').hidden=v==='calc'||pc||pt; $('#v-table').hidden=v==='calc'||pc||pt; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt; $('#v-perco').hidden=!pc; $('#v-pet').hidden=!pt;
+  $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',v==='perco'); $('#m-ocre').setAttribute('aria-selected',po); $('#subnav').hidden=pc;
+  $('#ctl').hidden=v==='calc'||pc||pt; $('#v-table').hidden=v==='calc'||pc||pt; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=!po; $('#v-pet').hidden=!pt;
   if(pt&&window.CARTREADY)renderPet();
-  if(pc&&window.CARTREADY)renderPerco();
+  if(v==='perco'&&window.CARTREADY)renderPerco(); if(po&&window.CARTREADY){fillOcre();renderOcre()}
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
 ['crafts','favoris','calc','pet'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet'].includes(h)&&h!==VIEW)setView(h)});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet','ocre'].includes(h)&&h!==VIEW)setView(h)});
 let LASTAT='crafts';
-$('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));
+$('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
 ['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
 $('#q').addEventListener('input',rerender);
@@ -532,7 +554,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||!CALC.length||!DATA){el.hidden=true;return}
+  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||VIEW==='ocre'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -607,6 +629,34 @@ function renderPet(){
 }
 ['#pl0','#pl1','#px0','#pfq'].forEach(s=>$(s).addEventListener('input',renderPet));
 $('#pfb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c)copyBtn(c)});
+
+// ---------- Moisson (Dofus Ocre) ----------
+let ODONE={};
+async function saveOcre(){store.set('ocre',ODONE);if(LIVE){try{await fetch('/api/ocre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ODONE)})}catch(e){}}}
+function fillOcre(){const S=(DATA&&DATA.ocre)||[];if($('#ostep').options.length||!S.length)return;
+  $('#ostep').innerHTML='<option value="">Toutes</option>'+S.map(s=>`<option value="${s.k}">Étape ${s.k} · niv. ${s.lvl}</option>`).join('')}
+function renderOcre(){
+  const S=(DATA&&DATA.ocre)||[], st=$('#ostep').value, ty=$('#otype').value, hide=$('#ohide').value==='1', q=$('#oq').value.trim().toLowerCase();
+  const all=S.flatMap(s=>s.m), done=all.filter(m=>ODONE[m.id]).length, left=all.filter(m=>!ODONE[m.id]);
+  const cost=left.reduce((a,m)=>a+(m.u||0),0), np=left.filter(m=>m.u==null).length;
+  $('#osum').innerHTML=`<div><small>Âmes rapportées</small><b>${done} / ${all.length}</b><div class="obar"><i style="width:${all.length?done/all.length*100:0}%"></i></div></div>
+   <div><small>Restantes</small><b>${left.length}</b><span>dont ${left.filter(m=>m.t==='a').length} archimonstres</span></div>
+   <div class="best"><small>Tout acheter à l'HDV</small><b>${fmt(cost)}</b><span>${np?np+' âme'+(np>1?'s':'')+' sans prix':'prix moyens'}</span></div>`;
+  const where=m=>m.dj&&m.dj.length?'Donjon : '+m.dj.join(', '):(m.base?`Remplace un ${m.base} · `:'')+(m.z.length?m.z.join(', '):'—');
+  $('#olist').innerHTML=S.filter(s=>!st||s.k==st).map(s=>{
+    const L=s.m.filter(m=>(!ty||m.t===ty)&&(!hide||!ODONE[m.id])&&(!q||m.n.toLowerCase().includes(q)||(m.base||'').toLowerCase().includes(q)||m.z.join(' ').toLowerCase().includes(q)||m.dj.join(' ').toLowerCase().includes(q)));
+    if(!L.length)return'';
+    const d=s.m.filter(m=>ODONE[m.id]).length, c=s.m.filter(m=>!ODONE[m.id]).reduce((a,m)=>a+(m.u||0),0);
+    return `<div class="ostep"><h3>Étape ${s.k}</h3><span>niv. ${s.lvl} · ${d} / ${s.m.length} âmes · reste ${fmt(c)} kamas à l'HDV</span></div>`+L.map(m=>`<div class="orow${ODONE[m.id]?' got':''}">
+      <button class="cp buy${ODONE[m.id]?' on':''}" type="button" data-oc="${m.id}" title="${ODONE[m.id]?'Pas encore rapportée':'Âme rapportée'}" aria-pressed="${!!ODONE[m.id]}" aria-label="Âme rapportée"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button>
+      <img class="mon" src="https://api.dofusdb.fr/img/monsters/${+m.g}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="on">${esc(m.n)}${m.t==='a'?'<span class="tag a">Archi</span>':m.t==='b'?'<span class="tag b">Boss</span>':''}${cpb(m.n)}</div>
+      <div class="ow">${esc(where(m))}</div><div class="op">${m.u!=null?fmt(m.u):'—'}</div></div>`).join('')}).join('')||'<div class="empty">Aucune âme à afficher.</div>';
+}
+$('#olist').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}
+  const b=e.target.closest('[data-oc]');if(!b)return;const id=b.dataset.oc;ODONE[id]?delete ODONE[id]:ODONE[id]=1;saveOcre();renderOcre()});
+['#ostep','#otype','#ohide'].forEach(s=>$(s).addEventListener('change',renderOcre));$('#oq').addEventListener('input',renderOcre);
+['#ostep','#otype','#ohide'].forEach(s=>makeDD($(s)));
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
@@ -629,9 +679,9 @@ $('#btnRef').addEventListener('click',async()=>{
   await fetch('/api/refresh',{method:'POST'});poll();
 });
 (async()=>{
-  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]);
-  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet'].includes(h)?h:'crafts';
-  try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}setView(VIEW);await poll();return}}catch(e){}
+  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]); ODONE=store.get('ocre',{});
+  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet','ocre'].includes(h)?h:'crafts';
+  try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}try{const o=await (await fetch('/api/ocre',{cache:'no-store'})).json();if(o&&typeof o==='object')ODONE=o}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);
 })();
