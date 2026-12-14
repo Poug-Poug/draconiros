@@ -265,7 +265,7 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
     <button class="btn" id="cadd" type="button">Ajouter</button>
   </div>
   <div class="cgrid">
-    <div class="box"><h2>Objets</h2><div id="csel"></div><div class="empty" id="cempty">Ajoute un ou plusieurs objets.</div></div>
+    <div class="box"><h2>Objets</h2><div id="csel"></div><div class="empty" id="cempty">Ajoute un ou plusieurs objets.</div><div id="ctot"></div></div>
     <div class="box"><h2>Ressources nécessaires</h2><table><thead><tr><th class="l">Ressource</th><th>Quantité</th></tr></thead><tbody id="cres"></tbody></table></div>
   </div>
   <div class="hist">
@@ -329,7 +329,7 @@ footer{border-top:1px solid var(--line);background:var(--pan);color:var(--mut);f
 .cp.buy:hover{color:var(--ok);border-color:var(--ok)}.cp.buy.on{background:var(--ok);border-color:var(--ok);color:#06210f}
 #cres tr.got .nm{color:var(--mut);text-decoration:line-through}#cres tr.got .num{color:var(--mut)}#cres tr.got img{opacity:.35}#cres tr.got .cp:not(.buy){opacity:.4}
 #cres .nm{gap:8px}
-.hm3{display:flex;gap:6px;flex:none}.hm3 .pill{display:flex;flex-direction:column;border-radius:8px;padding:4px 9px;font-size:13px;font-variant-numeric:tabular-nums;min-width:86px}.hm3 .pill>span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+.hm3{display:flex;gap:6px;flex:none}.ctot{margin-top:14px}.ctot .pill{flex:1;font-size:15px}.hm3 .pill{display:flex;flex-direction:column;border-radius:8px;padding:4px 9px;font-size:13px;font-variant-numeric:tabular-nums;min-width:86px}.hm3 .pill>span{font-size:10px;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
 .hm3 .p1{background:#f0566b14;color:#ff98a6}.hm3 .p2{background:#5b8def17;color:#9cc0ff}.hm3 .p3{background:#3fcf8e17;color:#7ee6b4}.hm3 .p3.ng{background:#f0566b1f;color:#ff7d8f}
 .cp.mi{display:inline-grid;width:20px;height:20px;border-radius:5px;margin-left:6px;vertical-align:-3px;opacity:.55}.cp.mi svg{width:11px;height:11px}tr.it:hover .cp.mi,.in:hover .cp.mi,.sr:hover .cp.mi{opacity:1}.cp.mi.ok{opacity:1}
 .cpt{position:fixed;z-index:60;pointer-events:none;background:var(--ok);color:#06210f;font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;box-shadow:0 6px 16px #0008;transform:translate(-50%,0);animation:cpt .9s ease-out forwards}
@@ -468,6 +468,8 @@ function subRes(c){const a={};expand(c.id,c.q,a);
   return `<div class="sub">${Object.values(a).sort((x,y)=>y.q-x.q).map(r=>`<div class="sr">${img(r.ic)}<span>${esc(r.n)}<button class="cp mi" type="button" data-cp="${esc(r.n)}" title="Copier le nom" aria-label="Copier « ${esc(r.n)} »"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg></button></span><b>${fmt(r.q)}</b></div>`).join('')}</div>`}
 function craftSale(items){let s=0;for(const c of items){const x=BYID[c.id];const v=x&&cartSale(x);if(!v)return null;s+=v.p*c.q}return s}
 function renderCalc(){
+  {let tc=0,ts=0,ok=true;CALC.forEach(c=>{const x=BYID[c.id];const v=x&&cartSale(x);if(!x||x.cost==null||!v){ok=false;return}tc+=x.cost*c.q;ts+=v.p*c.q});const tb=Math.round(ts*0.98-tc);
+   $('#ctot').innerHTML=CALC.length?`<div class="hm3 ctot"><span class="pill p1"><span>Coût</span>${fmt(tc)}</span><span class="pill p2"><span>Vente</span>${fmt(ts)}</span><span class="pill p3${tb<0?' ng':''}"><span>Bénéfice</span>${(tb>0?'+':'')+fmt(tb)}</span></div><div class="note" style="font-size:12px;color:var(--mut);margin-top:6px">Vente au prix mini relevé, sinon au prix moyen · taxe HDV 2 % déduite${ok?'':' · objets sans prix non comptés'}</div>`:''}
   $('#csel').innerHTML=CALC.map((c,i)=>{const x=BYID[c.id];return x?`<div class="sel"><button class="star" type="button" data-cs="${c.id}" aria-pressed="${!!FAVS[c.id]}" aria-label="Favori">${FAVS[c.id]?'★':'☆'}</button><button class="selb" type="button" data-co="${c.id}" aria-expanded="${COPEN.has(c.id)}">${img(x.ic)}<b>${esc(x.n)}<span class="src">Niv. ${x.l} · ${esc(x.j)}</span></b><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></button><input type="number" min="1" value="${c.q}" data-cq="${i}" aria-label="Quantité"><button class="x" type="button" data-cx="${i}" aria-label="Retirer">×</button></div>${COPEN.has(c.id)?subRes(c):''}`:''}).join('');
   $('#cempty').hidden=CALC.length>0;
   const acc={}; CALC.forEach(c=>expand(c.id,c.q,acc));
