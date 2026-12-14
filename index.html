@@ -12,7 +12,7 @@
 :root{color-scheme:dark;--bg:#0d1016;--pan:#151a23;--pan2:#1c2330;--line:#273040;--ink:#e8ecf2;--mut:#8d98ab;--gold:#f0b542;--gold2:#ffd27a;--ok:#3fcf8e;--mid:#f39c3d;--bad:#f0566b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0;font-size:clamp(26px,4vw,38px)}
+h1{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0;font-size:clamp(24px,2.6vw,38px)}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
@@ -42,8 +42,8 @@ nav{display:flex;gap:4px;margin-top:18px}
 .top{gap:18px;flex-wrap:nowrap;align-items:flex-start}.top .brand{margin-top:6px}.top .menu{margin-top:6px}
 .ref{display:grid;grid-template-columns:auto auto;gap:8px 10px;justify-items:end;align-items:center;margin-left:auto}.ref>div:first-child{grid-column:1/-1;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 @media(max-width:1100px){.top{flex-wrap:wrap}.ref{margin-left:0;justify-items:start}.ref>div:first-child{align-items:flex-start;text-align:left}}.menu{display:flex;gap:4px;padding:5px;background:#0e131b;border:1px solid var(--line);border-radius:14px;margin-right:auto;margin-left:28px}
-.menu button{display:flex;align-items:center;gap:9px;background:none;border:0;border-radius:10px;padding:0 18px;height:44px;cursor:pointer;color:var(--mut);font:600 15px Sora,Inter,sans-serif;transition:all .15s}
-.menu button svg{width:19px;height:19px}.menu button:hover{color:var(--ink);background:#ffffff08}
+.menu button{display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:10px;padding:0 13px;white-space:nowrap;height:44px;cursor:pointer;color:var(--mut);font:600 15px Sora,Inter,sans-serif;transition:all .15s}
+.menu button svg{width:19px;height:19px;flex:none}.top h1{white-space:nowrap}.vbtn,#btnRef{white-space:nowrap}.menu{margin-left:20px}.menu button:hover{color:var(--ink);background:#ffffff08}
 .menu button[aria-selected=true]{background:linear-gradient(180deg,#2a2212,#1f1a10);color:var(--gold2);box-shadow:inset 0 0 0 1px #f0b54255}
 @media(max-width:900px){.menu{margin:8px 0 0;order:3;width:100%}.menu button{flex:1;justify-content:center}}
 nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
@@ -58,6 +58,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     <div class="menu" role="tablist" aria-label="Sections">
       <button role="tab" id="m-atelier" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>L'Atelier</button>
       <button role="tab" id="m-perco" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6"/><path d="M6 9v11h12V9"/><path d="M10 20v-5h4v5"/></svg>Percepteurs</button>
+      <button role="tab" id="m-bris" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L3.5 14.5a2.1 2.1 0 0 0 3 3L14 10"/><path d="M17 17l1.5 1.5M20 14.5l1 .5M14.5 20l.5 1"/></svg>Brisage</button>
       <button role="tab" id="m-ocre" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 3.2 6 6.4 6 9.6A6 6 0 0 1 6 12.6C6 9.4 8 6.2 12 3z"/><path d="M12 21v-6M9.5 15.5L12 18l2.5-2.5"/></svg>Moisson</button>
     </div>
     <div class="ref">
@@ -72,6 +73,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     <button role="tab" id="t-pet" aria-selected="false">Familiers</button>
     <button role="tab" id="t-bris" aria-selected="false">Briseur</button>
     <button role="tab" id="t-prio" aria-selected="false">À briser</button>
+    <button role="tab" id="t-done" aria-selected="false">Objets brisés</button>
     <button role="tab" id="t-favoris" aria-selected="false" style="margin-left:auto">Favoris</button>
   </nav>
 </div></header>
@@ -172,13 +174,12 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
       <div id="bres"></div>
       <button class="btn" type="button" id="bsave" disabled>Enregistrer le brisage</button>
     </div>
-    <div class="bcard"><h3>Objets brisés</h3><div id="bhist"></div></div>
+    <div class="bcard" id="ball"><h3>Historique complet</h3><div id="ballb"></div></div>
   </div>
-  <div class="bcard" id="ball" style="margin-top:18px"><h3>Historique complet</h3><div id="ballb"></div></div>
   <div id="bpage" hidden></div>
 </section>
 <style>
-#v-bris{padding:18px 16px 40px}.bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}@media(max-width:1000px){.bgrid{grid-template-columns:1fr}}
+#v-bris{padding:18px 16px 40px}.bgrid{display:grid;grid-template-columns:minmax(360px,0.75fr) minmax(0,1.5fr);gap:18px;align-items:start}@media(max-width:1000px){.bgrid{grid-template-columns:1fr}}
 .bcard{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px}.bcard h3{margin:0 0 4px;font:700 17px Sora,Inter,sans-serif}
 .bsrch{position:relative}.bsrch input{width:100%}.bsug{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#161c27;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px #000a;padding:6px;z-index:30;max-height:300px;overflow:auto}
 .bsug button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:8px;padding:7px 10px;cursor:pointer;color:var(--ink);text-align:left;font-size:14px}.bsug button:hover{background:#f0b54214}.bsug small{color:var(--mut);margin-left:auto}
@@ -189,13 +190,18 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .bh{border-bottom:1px solid #1d2531;padding:10px 0;display:grid;gap:6px}.bh .t{display:flex;align-items:center;gap:10px}.bh .t b{flex:1}.bh .k{display:flex;gap:8px;flex-wrap:wrap}
 .bh .k span{background:var(--pan2);border-radius:8px;padding:4px 9px;font-size:13px;color:var(--mut)}.bh .k span b{color:var(--ink);font-variant-numeric:tabular-nums}.bh .k .pos b{color:var(--ok)}.bh .k .neg b{color:var(--bad)}.bh .k .gd b{color:var(--gold2)}
 .bh{cursor:pointer;border-radius:10px;padding:10px 8px}.bh:hover{background:#ffffff06}.bh .t .go{color:var(--gold);font-size:13px;font-weight:600}
-#ballb table,#bpage table{width:100%}#ballb td,#ballb th,#bpage td,#bpage th{padding:7px 8px;font-size:14px}#ballb .ol{color:var(--ink);background:none;border:0;cursor:pointer;font:inherit;display:inline-flex;gap:8px;align-items:center;padding:0}#ballb .ol:hover{color:var(--gold2)}
+#ballb table,#bpage table{width:100%}#ballb td,#ballb th,#bpage td,#bpage th{padding:7px 8px;font-size:14px}#ballb .ol{color:var(--ink);background:none;border:0;cursor:pointer;font:inherit;display:inline-flex;gap:8px;align-items:center;padding:0;text-align:left}#ballb td:first-child{white-space:nowrap}#ballb .ol:hover{color:var(--gold2)}
 .bback{background:none;border:0;color:var(--gold2);cursor:pointer;font:600 14px Inter,sans-serif;padding:0;margin-bottom:12px}
 .bph{display:flex;align-items:center;gap:14px;margin-bottom:14px}.bph h2{margin:0;font:700 24px Sora,Inter,sans-serif}.bph span{color:var(--mut)}.bph .addc{width:auto;height:44px;padding:0 16px}
 .bspark{width:100%;height:120px;display:block}.bcoefc{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}
 .bcoefc small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .bh details{font-size:13px;color:var(--mut)}.bh summary{cursor:pointer}.bh table{width:100%;margin-top:6px}.bh td,.bh th{padding:4px 6px;font-size:13px}
 </style>
+<section class="wrap" id="v-done" hidden>
+  <div class="row pctl"><div class="f s"><span>Rechercher un objet</span><input type="search" id="dq" placeholder="As-tu déjà brisé cet objet ?" autocomplete="off"></div></div>
+  <div id="dmsg" class="pintro" style="margin-bottom:10px"></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Brisages</th><th>Dernier coef.</th><th>Coût de craft</th><th>Bénéfice réalisé</th><th>Moyenne / brisage</th><th>Rentable jusqu'à</th><th></th></tr></thead><tbody id="db"></tbody></table></div>
+</section>
 <section class="wrap" id="v-prio" hidden>
   <div class="pintro" id="pdecn" style="margin-bottom:12px"></div>
   <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th>Coef. suivant</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
@@ -375,7 +381,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris();if(VIEW==='prio')renderPrio()}
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris();if(VIEW==='prio')renderPrio();if(VIEW==='done')renderDone()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -509,20 +515,24 @@ function addCalc(){
   const q=Math.max(1,+$('#cn').value||1), e=CALC.find(c=>c.id===x.id);
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
+const SECT={crafts:'at',favoris:'at',calc:'at',pet:'at',bris:'br',prio:'br',done:'br',perco:'pc',ocre:'oc'};
+const TABS={at:['crafts','calc','pet','favoris'],br:['bris','prio','done']};
+let LAST={at:'crafts',br:'bris'};
 function setView(v){
-  VIEW=v; const pc=v==='perco'||v==='ocre', po=v==='ocre', pt=v==='pet', pb=v==='bris', pr=v==='prio'; if(!pc)LASTAT=v;
-  ['crafts','favoris','calc','pet','bris','prio'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
-  $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',v==='perco'); $('#m-ocre').setAttribute('aria-selected',po); $('#subnav').hidden=pc;
-  $('#ctl').hidden=v==='calc'||pc||pt||pb||pr; $('#v-table').hidden=v==='calc'||pc||pt||pb||pr; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt||pb||pr; $('#v-bris').hidden=!pb; $('#v-prio').hidden=!pr; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=!po; $('#v-pet').hidden=!pt;
-  if(pt&&window.CARTREADY)renderPet(); if(pb&&window.CARTREADY)renderBris(); if(pr&&window.CARTREADY)renderPrio();
-  if(v==='perco'&&window.CARTREADY)renderPerco(); if(po&&window.CARTREADY){fillOcre();renderOcre()}
+  VIEW=v; const sc=SECT[v]||'at'; if(LAST[sc])LAST[sc]=v;
+  const pt=v==='pet', pb=v==='bris', pr=v==='prio', pd=v==='done', it=v==='crafts'||v==='favoris';
+  Object.keys(SECT).forEach(k=>{const t=$('#t-'+k);if(t){t.setAttribute('aria-selected',k===v);t.hidden=!(TABS[sc]||[]).includes(k)}});
+  [['atelier','at'],['bris','br'],['perco','pc'],['ocre','oc']].forEach(([m,c])=>$('#m-'+m).setAttribute('aria-selected',sc===c));
+  $('#subnav').hidden=!TABS[sc];
+  $('#ctl').hidden=!it; $('#v-table').hidden=!it; $('#foot').hidden=!it; $('#v-calc').hidden=v!=='calc';
+  $('#v-bris').hidden=!pb; $('#v-prio').hidden=!pr; $('#v-done').hidden=!pd; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=v!=='ocre'; $('#v-pet').hidden=!pt;
+  if(window.CARTREADY){if(pt)renderPet(); if(pb)renderBris(); if(pr)renderPrio(); if(pd)renderDone(); if(v==='perco')renderPerco(); if(v==='ocre'){fillOcre();renderOcre()}}
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
-['crafts','favoris','calc','pet','bris','prio'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet','ocre','bris','prio'].includes(h)&&h!==VIEW)setView(h)});
-let LASTAT='crafts';
-$('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));
+Object.keys(SECT).filter(k=>$('#t-'+k)).forEach(k=>$('#t-'+k).addEventListener('click',()=>{if(k==='bris'&&VIEW==='bris')BSEL=null;setView(k)}));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECT[h]&&h!==VIEW)setView(h)});
+$('#m-atelier').addEventListener('click',()=>setView(LAST.at));$('#m-bris').addEventListener('click',()=>setView(LAST.br));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
 ['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
 $('#q').addEventListener('input',rerender);
@@ -602,7 +612,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||VIEW==='ocre'||VIEW==='bris'||VIEW==='prio'||!CALC.length||!DATA){el.hidden=true;return}
+  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||VIEW==='ocre'||VIEW==='bris'||VIEW==='prio'||VIEW==='done'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -779,15 +789,12 @@ function addCalc(id,btn){const c=CALC.find(c=>c.id===id);c?c.q+=1:CALC.push({id,
 const bDate=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderBHist(){
   const page=BSEL!=null&&BHIST.some(h=>h.id===BSEL);
-  $('.bgrid').hidden=page; $('#ball').hidden=page; $('#bpage').hidden=!page;
+  $('.bgrid').hidden=page; $('#bpage').hidden=!page;
   if(page)return renderBPage();
-  if(!BHIST.length){$('#bhist').innerHTML='<div class="empty" style="padding:20px 0">Aucun brisage enregistré pour l\'instant.</div>';$('#ball').hidden=true;return}
-  const g={};BHIST.forEach((h,i)=>{(g[h.id]=g[h.id]||[]).push({...h,i})});
-  $('#bhist').innerHTML=Object.values(g).sort((a,b)=>Math.max(...b.map(h=>h.at))-Math.max(...a.map(h=>h.at))).map(L=>{const S=bStats(L);
-    return `<div class="bh" data-bo="${S.last.id}"><div class="t">${img(S.last.ic)}<b>${esc(S.last.n)}</b><span style="color:var(--mut);font-size:13px">${L.length} brisage${L.length>1?'s':''}</span><button class="addc" type="button" data-bca="${S.last.id}">Ajouter</button><span class="go">Voir →</span></div><div class="k">${bChips(S)}</div></div>`}).join('');
+  if(!BHIST.length){$('#ballb').innerHTML='<div class="empty" style="padding:20px 0">Aucun brisage enregistré pour l\'instant.</div>';return}
   const R=RBY();
-  $('#ballb').innerHTML=`<table><thead><tr><th class="l">Date</th><th class="l">Objet</th><th>Coef.</th><th>Runes</th><th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>${BHIST.map((h,i)=>{const x=BYID[h.id]||{},cost=x.cost??h.cost,v=h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0),b=Math.round(v*0.98-cost);
-    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}${fuseHtml(h.runes,cost)}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table>`;
+  $('#ballb').innerHTML=`<div class="scroll"><table><thead><tr><th class="l">Date</th><th class="l">Objet</th><th>Coef.</th><th>Runes</th><th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>${BHIST.map((h,i)=>{const x=BYID[h.id]||{},cost=x.cost??h.cost,v=h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0),b=Math.round(v*0.98-cost);
+    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}${fuseHtml(h.runes,cost)}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table></div>`;
 }
 function renderBPage(){
   const R=RBY(), L=BHIST.map((h,i)=>({...h,i})).filter(h=>h.id===BSEL), S=bStats(L), x=S.x;
@@ -834,6 +841,21 @@ function renderPrio(){
     <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
 }
 $('#prb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a)addCalc(+a.dataset.bca,a)});
+
+// ---------- Objets brisés ----------
+function renderDone(){
+  const q=norm($('#dq').value.trim()), g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
+  const rows=Object.values(g).map(bStats).filter(S=>!q||norm(S.last.n).includes(q)).sort((a,b)=>b.last.at-a.last.at);
+  if(q&&!rows.length){const m=DATA.items.filter(x=>norm(x.n).includes(q)).slice(0,3).map(x=>esc(x.n));$('#dmsg').innerHTML=`<b>Jamais brisé.</b>${m.length?' Objets correspondants : '+m.join(', ')+'.':''}`}
+  else $('#dmsg').textContent=BHIST.length?`${Object.keys(g).length} objets brisés · ${BHIST.length} brisages enregistrés`:'Aucun brisage enregistré pour l\'instant.';
+  $('#db').innerHTML=rows.map(S=>`<tr class="it" data-bo="${S.last.id}"><td class="l"><div class="nm">${img(S.last.ic)}<div>${esc(S.last.n)}${cpb(S.last.n)}<small>${S.x.l?'niv. '+S.x.l:''}</small></div></div></td>
+    <td class="num">${S.asc.length}</td><td class="num">${nf(S.last.c)} %<small class="dt" style="display:block;color:var(--mut);font-size:12px">${bDate(S.last.at)}</small></td><td class="num">${fmt(S.cost)}</td>
+    <td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</td><td class="num">${(S.avgB>0?'+':'')+fmt(S.avgB)}</td><td class="num sc">${S.be?nf(S.be)+' %':'—'}</td>
+    <td><button class="addc" type="button" data-bca="${S.last.id}">Ajouter</button></td></tr>`).join('');
+}
+$('#dq').addEventListener('input',renderDone);
+$('#db').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a){addCalc(+a.dataset.bca,a);return}
+  const r=e.target.closest('[data-bo]');if(r){BSEL=+r.dataset.bo;setView('bris');window.scrollTo({top:0})}});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
@@ -857,7 +879,7 @@ $('#btnRef').addEventListener('click',async()=>{
 });
 (async()=>{
   FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]); ODONE=store.get('ocre',{}); BHIST=store.get('brisage',[]);
-  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet','ocre','bris','prio'].includes(h)?h:'crafts';
+  const h=location.hash.slice(1); VIEW=SECT[h]?h:'crafts';
   try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}try{const o=await (await fetch('/api/ocre',{cache:'no-store'})).json();if(o&&typeof o==='object')ODONE=o}catch(e){}try{const bh=await (await fetch('/api/brisage',{cache:'no-store'})).json();if(Array.isArray(bh))BHIST=bh}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);
