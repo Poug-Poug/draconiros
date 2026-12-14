@@ -606,6 +606,7 @@ function renderPet(){
     <td class="num">${nf(f.xp,{maximumFractionDigits:2})}</td><td class="num">${fmt(f.u)}</td><td class="num sc">${nf(f.kx,{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td class="num">${fmt(n)}</td><td class="num">${fmt(n*f.u)}</td></tr>`}).join('');
 }
 ['#pl0','#pl1','#px0','#pfq'].forEach(s=>$(s).addEventListener('input',renderPet));
+$('#pfb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c)copyBtn(c)});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
