@@ -184,13 +184,13 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .bit{display:flex;align-items:center;gap:12px;background:var(--pan2);border-radius:12px;padding:10px 12px}.bit b{display:block}.bit span{color:var(--mut);font-size:13px}.bit .bc{margin-left:auto;text-align:right}.bit .bc b{font-size:18px;color:var(--gold2)}
 .brow{display:grid;grid-template-columns:28px minmax(0,1fr) 90px 110px 30px;gap:8px;align-items:center;font-size:14px}.brow input{height:36px;padding:0 10px}.brow .num{text-align:right;font-variant-numeric:tabular-nums}
 .bres{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.bres div{background:var(--pan2);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column}.bres small{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.bres b{font-size:18px;font-variant-numeric:tabular-nums}
-.bres .pos b{color:var(--ok)}.bres .neg b{color:var(--bad)}
+.fz{display:block;font-size:11.5px;color:#b9a2ff;font-weight:600;margin-top:2px;white-space:nowrap}.bres .pos b{color:var(--ok)}.bres .neg b{color:var(--bad)}
 .bh{border-bottom:1px solid #1d2531;padding:10px 0;display:grid;gap:6px}.bh .t{display:flex;align-items:center;gap:10px}.bh .t b{flex:1}.bh .k{display:flex;gap:8px;flex-wrap:wrap}
 .bh .k span{background:var(--pan2);border-radius:8px;padding:4px 9px;font-size:13px;color:var(--mut)}.bh .k span b{color:var(--ink);font-variant-numeric:tabular-nums}.bh .k .pos b{color:var(--ok)}.bh .k .neg b{color:var(--bad)}.bh .k .gd b{color:var(--gold2)}
 .bh{cursor:pointer;border-radius:10px;padding:10px 8px}.bh:hover{background:#ffffff06}.bh .t .go{color:var(--gold);font-size:13px;font-weight:600}
 #ballb table,#bpage table{width:100%}#ballb td,#ballb th,#bpage td,#bpage th{padding:7px 8px;font-size:14px}#ballb .ol{color:var(--ink);background:none;border:0;cursor:pointer;font:inherit;display:inline-flex;gap:8px;align-items:center;padding:0}#ballb .ol:hover{color:var(--gold2)}
 .bback{background:none;border:0;color:var(--gold2);cursor:pointer;font:600 14px Inter,sans-serif;padding:0;margin-bottom:12px}
-.bph{display:flex;align-items:center;gap:14px;margin-bottom:14px}.bph h2{margin:0;font:700 24px Sora,Inter,sans-serif}.bph span{color:var(--mut)}.bph .btn{margin-left:auto}
+.bph{display:flex;align-items:center;gap:14px;margin-bottom:14px}.bph h2{margin:0;font:700 24px Sora,Inter,sans-serif}.bph span{color:var(--mut)}.bph .addc{width:auto;height:44px;padding:0 16px}
 .bspark{width:100%;height:120px;display:block}.bcoefc{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:14px 0}
 .bcoefc small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .bh details{font-size:13px;color:var(--mut)}.bh summary{cursor:pointer}.bh table{width:100%;margin-top:6px}.bh td,.bh th{padding:4px 6px;font-size:13px}
@@ -709,6 +709,17 @@ $('#brq').addEventListener('input',()=>{const q=$('#brq').value.trim().toLowerCa
 $('#brsug').addEventListener('click',e=>{const b=e.target.closest('[data-br]');if(!b)return;const id=+b.dataset.br;if(!BCUR.runes.some(r=>r.id===id))BCUR.runes.push({id,q:''});
   $('#brq').value='';$('#brsug').hidden=true;renderBris();const i=$(`#brunes [data-rq="${id}"]`);if(i)i.focus()});
 document.addEventListener('click',e=>{if(!e.target.closest('.bsrch')){$('#bsug').hidden=true;$('#brsug').hidden=true}});
+// Fusion au concasseur : 3 runes de base = 1 Pa, 3 Pa = 1 Ra (même caractéristique)
+function fuseVal(runes,to){const R=RBY(),N={};Object.values(R).forEach(r=>N[r.n]=r);const fam={};let rest=0;
+  runes.forEach(r=>{const q=numOut(r.q)||0;if(!q)return;const n=(R[r.id]||{}).n||'';const m=n.match(/^Rune (?:(Pa|Ra) )?(.+)$/);
+    const base=m&&m[2], t=m&&(m[1]||'B');if(!m||!N['Rune Pa '+base]||/^(Ta|Pata|Rata) /.test(base)){rest+=q*((R[r.id]||{}).u||0);return}
+    const f=fam[base]=fam[base]||{B:0,Pa:0,Ra:0};f[t]+=q});
+  let v=rest;for(const[b,f]of Object.entries(fam)){const uB=(N['Rune '+b]||{}).u||0,uP=(N['Rune Pa '+b]||{}).u||0,uR=(N['Rune Ra '+b]||{}).u,hasR=uR!=null;
+    let B=f.B,P=f.Pa+Math.floor(B/3);B=B%3;let Ra=f.Ra;if(to==='Ra'&&hasR){Ra+=Math.floor(P/3);P=P%3}
+    v+=B*uB+P*uP+Ra*(uR||0)}
+  return v}
+const fuseHtml=(runes,cost)=>{const a=Math.round(fuseVal(runes,'Pa')*0.98-cost),b=Math.round(fuseVal(runes,'Ra')*0.98-cost);
+  return `<small class="fz">Fusion Pa ${(a>0?'+':'')+fmt(a)} · Fusion Ra ${(b>0?'+':'')+fmt(b)}</small>`};
 function brisVal(runes){const R=RBY();return runes.reduce((a,r)=>a+(numOut(r.q)||0)*((R[r.id]||{}).u||0),0)}
 function renderBris(){
   const x=BCUR.id&&BYID[BCUR.id], R=RBY();
@@ -716,14 +727,14 @@ function renderBris(){
   $('#brunes').innerHTML=BCUR.runes.map(r=>{const u=(R[r.id]||{}).u,n=numOut(r.q)||0;return `<div class="brow">${img((R[r.id]||{}).ic)}<span>${esc((R[r.id]||{}).n||'?')} <small style="color:var(--mut)">${fmt(u)} /u</small></span>
     <input type="text" inputmode="numeric" class="nb" data-rq="${r.id}" value="${esc(r.q)}" placeholder="Qté" aria-label="Quantité"><span class="num">${fmt(n*u)}</span><button class="x" type="button" data-rx="${r.id}" aria-label="Retirer">×</button></div>`}).join('');
   const v=brisVal(BCUR.runes), net=Math.round(v*0.98), ben=x&&x.cost!=null?net-x.cost:null;
-  $('#bres').innerHTML=x&&BCUR.runes.length?`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b></div></div>`:'';
+  $('#bres').innerHTML=x&&BCUR.runes.length?`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost)}</div></div>`:'';
   $('#bsave').disabled=!(x&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)));
   renderBHist();
 }
 $('#brunes').addEventListener('input',e=>{const i=e.target.closest('[data-rq]');if(!i)return;const r=BCUR.runes.find(r=>r.id===+i.dataset.rq);r.q=i.value;
   const R=RBY(),row=i.closest('.brow');row.querySelector('.num').textContent=fmt((numOut(r.q)||0)*((R[r.id]||{}).u||0));
   const x=BYID[BCUR.id],v=brisVal(BCUR.runes),net=Math.round(v*0.98),ben=x&&x.cost!=null?net-x.cost:null;
-  $('#bres').innerHTML=`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b></div></div>`;
+  $('#bres').innerHTML=`<div class="bres"><div><small>Valeur des runes</small><b>${fmt(v)}</b></div><div><small>Après taxe 2 %</small><b>${fmt(net)}</b></div><div class="${ben>=0?'pos':'neg'}"><small>Rentabilité</small><b>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</b>${ben==null?'':fuseHtml(BCUR.runes,x.cost)}</div></div>`;
   $('#bsave').disabled=!(x&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)))});
 $('#brunes').addEventListener('click',e=>{const b=e.target.closest('[data-rx]');if(!b)return;BCUR.runes=BCUR.runes.filter(r=>r.id!==+b.dataset.rx);renderBris()});
 $('#bcoef').addEventListener('input',()=>{$('#bsave').disabled=!(BCUR.id&&numOut($('#bcoef').value)&&BCUR.runes.some(r=>numOut(r.q)))});
@@ -745,6 +756,7 @@ function bChips(S){return `<span>Dernier coef. <b>${nf(S.last.c)} %</b></span><s
   <span class="gd" title="En dessous de ce coefficient, briser cet objet fait perdre des kamas">Rentable jusqu'à <b>${S.be?nf(S.be)+' %':'—'}</b></span>
   ${S.dec?`<span title="Baisse moyenne du coefficient entre deux brisages">Baisse par brisage <b>${nf(Math.round((1-S.dec)*1000)/10)} %</b></span>`:''}
   ${S.left!=null?`<span class="gd">Encore rentable <b>≈ ${S.left} brisage${S.left>1?'s':''}</b></span>`:S.be&&S.last.c<=S.be?'<span class="neg"><b>Plus rentable</b></span>':''}`}
+function addCalc(id,btn){const c=CALC.find(c=>c.id===id);c?c.q+=1:CALC.push({id,q:1});store.set('calc',CALC);CARTOPEN=true;CARTMINI=true;if(btn)bubble(btn,'Ajouté au Crafteur ✓')}
 const bDate=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderBHist(){
   const page=BSEL!=null&&BHIST.some(h=>h.id===BSEL);
@@ -753,10 +765,10 @@ function renderBHist(){
   if(!BHIST.length){$('#bhist').innerHTML='<div class="empty" style="padding:20px 0">Aucun brisage enregistré pour l\'instant.</div>';$('#ball').hidden=true;return}
   const g={};BHIST.forEach((h,i)=>{(g[h.id]=g[h.id]||[]).push({...h,i})});
   $('#bhist').innerHTML=Object.values(g).sort((a,b)=>Math.max(...b.map(h=>h.at))-Math.max(...a.map(h=>h.at))).map(L=>{const S=bStats(L);
-    return `<div class="bh" data-bo="${S.last.id}"><div class="t">${img(S.last.ic)}<b>${esc(S.last.n)}</b><span style="color:var(--mut);font-size:13px">${L.length} brisage${L.length>1?'s':''}</span><span class="go">Voir →</span></div><div class="k">${bChips(S)}</div></div>`}).join('');
+    return `<div class="bh" data-bo="${S.last.id}"><div class="t">${img(S.last.ic)}<b>${esc(S.last.n)}</b><span style="color:var(--mut);font-size:13px">${L.length} brisage${L.length>1?'s':''}</span><button class="addc" type="button" data-bca="${S.last.id}">Ajouter</button><span class="go">Voir →</span></div><div class="k">${bChips(S)}</div></div>`}).join('');
   const R=RBY();
   $('#ballb').innerHTML=`<table><thead><tr><th class="l">Date</th><th class="l">Objet</th><th>Coef.</th><th>Runes</th><th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>${BHIST.map((h,i)=>{const x=BYID[h.id]||{},cost=x.cost??h.cost,v=h.runes.reduce((a,r)=>a+r.q*((R[r.id]||{}).u||0),0),b=Math.round(v*0.98-cost);
-    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table>`;
+    return `<tr><td class="l">${bDate(h.at)}</td><td class="l"><button class="ol" type="button" data-bo="${h.id}">${img(h.ic)}${esc(h.n)}</button></td><td class="num">${nf(h.c)} %</td><td class="num">${fmt(h.runes.reduce((a,r)=>a+r.q,0))}</td><td class="num">${fmt(v)}</td><td class="num ${b>=0?'pos':'neg'}">${(b>0?'+':'')+fmt(b)}${fuseHtml(h.runes,cost)}</td><td><button class="x" type="button" data-bdel="${i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}</tbody></table>`;
 }
 function renderBPage(){
   const R=RBY(), L=BHIST.map((h,i)=>({...h,i})).filter(h=>h.id===BSEL), S=bStats(L), x=S.x;
@@ -767,16 +779,17 @@ function renderBPage(){
   const svg=`<svg class="bspark" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${S.be?`<line x1="0" x2="${W}" y1="${py(S.be)}" y2="${py(S.be)}" stroke="#f0566b" stroke-dasharray="6 6" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`:''}
     <polyline fill="none" stroke="#f0b542" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${cs.map((c,k)=>px(k)+','+py(c)).join(' ')}"/>${cs.map((c,k)=>`<circle cx="${px(k)}" cy="${py(c)}" r="4" fill="#f0b542"><title>${nf(c)} %</title></circle>`).join('')}</svg>`;
   $('#bpage').innerHTML=`<button class="bback" type="button" id="bback">← Tous les brisages</button>
-   <div class="bph">${img(S.last.ic)}<div><h2>${esc(S.last.n)}</h2><span>${x.l?'niv. '+x.l+' · ':''}${esc(x.j||'')} · coût de craft ${fmt(S.cost)}</span></div><button class="btn" type="button" id="bagain">Briser à nouveau</button></div>
+   <div class="bph">${img(S.last.ic)}<div><h2>${esc(S.last.n)}</h2><span>${x.l?'niv. '+x.l+' · ':''}${esc(x.j||'')} · coût de craft ${fmt(S.cost)}</span></div><button class="addc" type="button" data-bca="${S.last.id}" style="margin-left:auto">Ajouter au Crafteur</button><button class="btn" type="button" id="bagain" style="margin-left:10px">Briser à nouveau</button></div>
    <div class="psum"><div><small>Brisages</small><b>${L.length}</b></div><div class="${S.tot>=0?'best':''}"><small>Rentabilité totale</small><b class="${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</b><span>moyenne ${(S.avgB>0?'+':'')+fmt(S.avgB)} par brisage</span></div>
     <div><small>Rentable jusqu'à</small><b>${S.be?nf(S.be)+' %':'—'}</b><span>dernier coef. ${nf(S.last.c)} %</span></div>
     <div><small>Encore rentable</small><b>${S.left!=null?'≈ '+S.left:S.be&&S.last.c<=S.be?'Non':'—'}</b><span>${S.dec?'baisse de '+nf(Math.round((1-S.dec)*1000)/10)+' % par brisage':'2 brisages minimum pour estimer'}</span></div></div>
    <div class="bcoefc"><small>Évolution du coefficient</small> <span style="color:var(--mut);font-size:12px">— en pointillé rouge : coefficient limite de rentabilité</span>${svg}</div>
    <div class="bcard"><h3>Tous les brisages</h3><div class="scroll"><table><thead><tr><th class="l">Date</th><th>Coef.</th>${rids.map(id=>`<th title="${esc((R[id]||{}).n||'')}">${esc(((R[id]||{}).n||'?').replace('Rune ',''))}</th>`).join('')}<th>Valeur runes</th><th>Rentabilité</th><th></th></tr></thead><tbody>
-    ${[...S.per].reverse().map(p=>{const h=L.find(l=>l.at===p.h.at);return `<tr><td class="l">${bDate(p.h.at)}</td><td class="num">${nf(p.c)} %</td>${rids.map(id=>`<td class="num">${fmt((p.h.runes.find(r=>r.id===id)||{}).q||null)}</td>`).join('')}<td class="num">${fmt(p.val)}</td><td class="num ${p.b>=0?'pos':'neg'}">${(p.b>0?'+':'')+fmt(p.b)}</td><td><button class="x" type="button" data-bdel="${h.i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}
-    <tr style="font-weight:700"><td class="l">Total</td><td></td>${tr.map(t=>`<td class="num">${fmt(t.q)}</td>`).join('')}<td class="num">${fmt(S.per.reduce((a,p)=>a+p.val,0))}</td><td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}</td><td></td></tr></tbody></table></div></div>`;
+    ${[...S.per].reverse().map(p=>{const h=L.find(l=>l.at===p.h.at);return `<tr><td class="l">${bDate(p.h.at)}</td><td class="num">${nf(p.c)} %</td>${rids.map(id=>`<td class="num">${fmt((p.h.runes.find(r=>r.id===id)||{}).q||null)}</td>`).join('')}<td class="num">${fmt(p.val)}</td><td class="num ${p.b>=0?'pos':'neg'}">${(p.b>0?'+':'')+fmt(p.b)}${fuseHtml(p.h.runes,S.cost)}</td><td><button class="x" type="button" data-bdel="${h.i}" aria-label="Supprimer">×</button></td></tr>`}).join('')}
+    <tr style="font-weight:700"><td class="l">Total</td><td></td>${tr.map(t=>`<td class="num">${fmt(t.q)}</td>`).join('')}<td class="num">${fmt(S.per.reduce((a,p)=>a+p.val,0))}</td><td class="num ${S.tot>=0?'pos':'neg'}">${(S.tot>0?'+':'')+fmt(S.tot)}${(()=>{const a=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Pa')*0.98-S.cost,0),b=S.asc.reduce((t,h)=>t+fuseVal(h.runes,'Ra')*0.98-S.cost,0);return `<small class="fz">Fusion Pa ${(a>0?'+':'')+fmt(a)} · Fusion Ra ${(b>0?'+':'')+fmt(b)}</small>`})()}</td><td></td></tr></tbody></table></div></div>`;
 }
 $('#v-bris').addEventListener('click',e=>{
+  const ca=e.target.closest('[data-bca]');if(ca){addCalc(+ca.dataset.bca,ca);return}
   const d=e.target.closest('[data-bdel]');if(d){BHIST.splice(+d.dataset.bdel,1);saveBris();renderBHist();return}
   if(e.target.closest('#bback')){BSEL=null;renderBHist();return}
   if(e.target.closest('#bagain')){const x=BYID[BSEL];BSEL=null;if(x){BCUR.id=x.id;BCUR.runes=(x.rn||[]).map(id=>({id,q:''}));$('#bq').value=x.n}renderBris();window.scrollTo({top:0,behavior:'smooth'});return}
