@@ -74,6 +74,9 @@ def build():
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
                     'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
+    bf = L('brisfx.json', {})
+    for x in out:
+        if str(x['id']) in bf: x['rn'] = bf[str(x['id'])]       # runes que peut donner l'objet au brisage
     return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz), 'runes': runes(avg, miz)}
 
 # Runes de forgemagie (brisage) : prix moyen MizanBot
