@@ -74,7 +74,14 @@ def build():
                     'v': h.get('views', 0), 'st': h.get('stuffs', 0),
                     'min': rv.get('min'), 'v30': rv.get('v30'), 'ra': rv.get('at'),
                     'w': bool(c and c['warn']), 'nvi': bool(c and c['unv']), 'nv': nv(i), 'ing': c['lines'] if c else []})
-    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz)}
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz), 'runes': runes(avg, miz)}
+
+# Runes de forgemagie (brisage) : prix moyen MizanBot
+def runes(avg, miz):
+    icons = L('icons.json', {})
+    out = [{'id': int(i), 'n': r['name'], 'u': round(avg(i)), 'ic': icons.get(i) or r.get('icon')}
+           for i, r in miz.items() if (r.get('name') or '').startswith('Rune ') and avg(i)]
+    return sorted(out, key=lambda x: x['n'])
 
 # Quête du Dofus Ocre : âmes à rapporter, prix de « Âme capturée : X » à l'HDV
 def ocre(avg, miz):
