@@ -71,6 +71,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
     <button role="tab" id="t-calc" aria-selected="false">Crafteur</button>
     <button role="tab" id="t-pet" aria-selected="false">Familiers</button>
     <button role="tab" id="t-bris" aria-selected="false">Briseur</button>
+    <button role="tab" id="t-prio" aria-selected="false">À briser</button>
     <button role="tab" id="t-favoris" aria-selected="false" style="margin-left:auto">Favoris</button>
   </nav>
 </div></header>
@@ -195,6 +196,14 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .bcoefc small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
 .bh details{font-size:13px;color:var(--mut)}.bh summary{cursor:pointer}.bh table{width:100%;margin-top:6px}.bh td,.bh th{padding:4px 6px;font-size:13px}
 </style>
+<section class="wrap" id="v-prio" hidden>
+  <div class="row pctl"><div class="f"><span>Baisse du coefficient par brisage</span><div class="lv"><input type="text" inputmode="decimal" id="pdec" style="width:110px"><span>%</span></div></div>
+    <div class="pintro" id="pdecn" style="align-self:end;margin:0 0 12px"></div></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet</th><th>Dernier coef.</th><th>Rentable jusqu'à</th><th>Prochain brisage</th><th>Brisages rentables</th><th>Bénéfice estimé</th><th></th></tr></thead><tbody id="prb"></tbody></table></div>
+  <div class="empty" id="prempty" hidden>Aucun objet rentable pour l'instant : enregistre des brisages dans le Briseur.</div>
+  <div class="pintro" style="margin-top:10px">Classement à partir de tes brisages enregistrés, au prix du jour des runes, avec la meilleure option : vendre les runes telles quelles ou les fusionner en Pa ou en Ra. Le coefficient peut avoir changé depuis ton dernier brisage si d'autres joueurs ont brisé l'objet.</div>
+</section>
+<style>#v-prio{padding:18px 16px 40px}#prb .md{display:block;font-size:12px;color:#b9a2ff;font-weight:600}#prb small.dt{display:block;color:var(--mut);font-size:12px}</style>
 <section class="wrap" id="v-ocre" hidden>
   <div class="pintro">Quête <b>L'éternelle moisson</b> (Dofus Ocre) : coche les âmes déjà rapportées. Prix moyen HDV de chaque « Âme capturée ».</div>
   <div class="psum" id="osum"></div>
@@ -367,7 +376,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris()}
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris();if(VIEW==='prio')renderPrio()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -502,17 +511,17 @@ function addCalc(){
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
 function setView(v){
-  VIEW=v; const pc=v==='perco'||v==='ocre', po=v==='ocre', pt=v==='pet', pb=v==='bris'; if(!pc)LASTAT=v;
-  ['crafts','favoris','calc','pet','bris'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
+  VIEW=v; const pc=v==='perco'||v==='ocre', po=v==='ocre', pt=v==='pet', pb=v==='bris', pr=v==='prio'; if(!pc)LASTAT=v;
+  ['crafts','favoris','calc','pet','bris','prio'].forEach(k=>$('#t-'+k).setAttribute('aria-selected',k===v));
   $('#m-atelier').setAttribute('aria-selected',!pc); $('#m-perco').setAttribute('aria-selected',v==='perco'); $('#m-ocre').setAttribute('aria-selected',po); $('#subnav').hidden=pc;
-  $('#ctl').hidden=v==='calc'||pc||pt||pb; $('#v-table').hidden=v==='calc'||pc||pt||pb; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt||pb; $('#v-bris').hidden=!pb; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=!po; $('#v-pet').hidden=!pt;
-  if(pt&&window.CARTREADY)renderPet(); if(pb&&window.CARTREADY)renderBris();
+  $('#ctl').hidden=v==='calc'||pc||pt||pb||pr; $('#v-table').hidden=v==='calc'||pc||pt||pb||pr; $('#v-calc').hidden=v!=='calc'; $('#foot').hidden=v==='calc'||pc||pt||pb||pr; $('#v-bris').hidden=!pb; $('#v-prio').hidden=!pr; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=!po; $('#v-pet').hidden=!pt;
+  if(pt&&window.CARTREADY)renderPet(); if(pb&&window.CARTREADY)renderBris(); if(pr&&window.CARTREADY)renderPrio();
   if(v==='perco'&&window.CARTREADY)renderPerco(); if(po&&window.CARTREADY){fillOcre();renderOcre()}
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
-['crafts','favoris','calc','pet','bris'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
-addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet','ocre','bris'].includes(h)&&h!==VIEW)setView(h)});
+['crafts','favoris','calc','pet','bris','prio'].forEach(k=>$('#t-'+k).addEventListener('click',()=>setView(k)));
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['crafts','favoris','calc','perco','pet','ocre','bris','prio'].includes(h)&&h!==VIEW)setView(h)});
 let LASTAT='crafts';
 $('#m-atelier').addEventListener('click',()=>setView(LASTAT));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
@@ -594,7 +603,7 @@ let CARTOPEN=false; window.CARTREADY=true;
 function cartSale(x){return x.min!=null?{p:x.min,t:'mini'}:x.sale!=null?{p:x.sale,t:'moy.'}:null}
 function renderCart(){
   const el=$('#cart');
-  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||VIEW==='ocre'||VIEW==='bris'||!CALC.length||!DATA){el.hidden=true;return}
+  if(!CARTOPEN||VIEW==='calc'||VIEW==='perco'||VIEW==='pet'||VIEW==='ocre'||VIEW==='bris'||VIEW==='prio'||!CALC.length||!DATA){el.hidden=true;return}
   let tc=0,ts=0,ok=true;
   const lines=CALC.map((c,i)=>{const x=BYID[c.id];if(!x)return'';
     const sv=cartSale(x),cost=x.cost!=null?x.cost*c.q:null,sale=sv?sv.p*c.q:null,ben=cost!=null&&sale!=null?Math.round(sale*0.98-cost):null;
@@ -796,6 +805,30 @@ $('#v-bris').addEventListener('click',e=>{
   if(e.target.closest('#bback')){BSEL=null;renderBHist();return}
   if(e.target.closest('#bagain')){const x=BYID[BSEL];BSEL=null;if(x){BCUR.id=x.id;BCUR.runes=(x.rn||[]).map(id=>({id,q:''}));$('#bq').value=x.n}renderBris();window.scrollTo({top:0,behavior:'smooth'});return}
   const o=e.target.closest('[data-bo]');if(o){BSEL=+o.dataset.bo;renderBHist();window.scrollTo({top:0,behavior:'smooth'})}});
+
+// ---------- À briser : priorités ----------
+function globalDec(){const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));const r=[];
+  Object.values(g).forEach(L=>{const a=[...L].sort((x,y)=>x.at-y.at);for(let k=1;k<a.length;k++)if(a[k-1].c>0&&a[k].c<a[k-1].c)r.push(a[k].c/a[k-1].c)});
+  return r.length?{d:1-Math.exp(r.reduce((a,v)=>a+Math.log(v),0)/r.length),n:r.length}:null}
+function renderPrio(){
+  const gd=globalDec(); if($('#pdec').value===''&&!$('#pdec').dataset.touched)$('#pdec').value=gd?nf(Math.round(gd.d*1000)/10):'10';
+  const d=Math.min(0.9,Math.max(0.001,parseFloat($('#pdec').value.replace(',','.'))/100||0.1));
+  $('#pdecn').textContent=gd?`Mesurée sur tes brisages (${gd.n} baisse${gd.n>1?'s':''} observée${gd.n>1?'s':''}) — modifiable.`:"Hypothèse : aucun objet n'a encore été brisé deux fois. Ajuste-la selon ce que tu observes en jeu.";
+  const g={};BHIST.forEach(h=>(g[h.id]=g[h.id]||[]).push(h));
+  const rows=Object.values(g).map(L=>{const S=bStats(L);if(S.cost==null)return null;
+    const modes=[['runes',h=>S.valNow(h)],['fusion Pa',h=>fuseVal(h.runes,'Pa')],['fusion Ra',h=>fuseVal(h.runes,'Ra')]].map(([m,f])=>({m,rate:S.asc.reduce((a,h)=>a+f(h)*0.98/h.c,0)/S.asc.length}));
+    const best=modes.reduce((a,b)=>b.rate>a.rate?b:a), be=best.rate>0?S.cost/best.rate:null, c0=S.last.c;
+    const dd=S.dec?1-S.dec:d, next=Math.round(best.rate*c0-S.cost);
+    let n=0,tot=0,c=c0;if(be&&c0>be){while(c>be&&n<500){tot+=best.rate*c-S.cost;n++;c*=1-dd}}
+    return {S,best,be,next,n,tot:Math.round(tot),own:!!S.dec}}).filter(r=>r&&r.next>0).sort((a,b)=>b.tot-a.tot);
+  $('#prempty').hidden=!!rows.length;
+  $('#prb').innerHTML=rows.map(r=>`<tr><td class="l"><div class="nm">${img(r.S.last.ic)}<div>${esc(r.S.last.n)}${cpb(r.S.last.n)}<small>coût de craft ${fmt(r.S.cost)}</small></div></div></td>
+    <td class="num">${nf(r.S.last.c)} %<small class="dt">${bDate(r.S.last.at)}</small></td><td class="num">${r.be?nf(Math.ceil(r.be))+' %':'—'}</td>
+    <td class="num pos">+${fmt(r.next)}<span class="md">${r.best.m}</span></td><td class="num">≈ ${r.n}${r.own?'':' <span title="Estimé avec la baisse par brisage choisie en haut" style="color:var(--mut)">*</span>'}</td>
+    <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
+}
+$('#pdec').addEventListener('input',()=>{$('#pdec').dataset.touched=1;renderPrio()});
+$('#prb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a)addCalc(+a.dataset.bca,a)});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
 $('#vdlg').addEventListener('click',e=>{if(e.target.id==='vdlg')closeV()});
@@ -819,7 +852,7 @@ $('#btnRef').addEventListener('click',async()=>{
 });
 (async()=>{
   FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]); ODONE=store.get('ocre',{}); BHIST=store.get('brisage',[]);
-  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet','ocre','bris'].includes(h)?h:'crafts';
+  const h=location.hash.slice(1); VIEW=['crafts','favoris','calc','perco','pet','ocre','bris','prio'].includes(h)?h:'crafts';
   try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}try{const o=await (await fetch('/api/ocre',{cache:'no-store'})).json();if(o&&typeof o==='object')ODONE=o}catch(e){}try{const bh=await (await fetch('/api/brisage',{cache:'no-store'})).json();if(Array.isArray(bh))BHIST=bh}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
   setView(VIEW);
