@@ -804,7 +804,7 @@ function bChips(S){return `<span>Dernier coef. <b>${nf(S.last.c2||S.last.c)} %</
   <span class="gd" title="En dessous de ce coefficient, briser cet objet fait perdre des kamas">Rentable jusqu'à <b>${S.be?nf(S.be)+' %':'—'}</b></span>
   ${S.dec?`<span title="Baisse moyenne du coefficient entre deux brisages">Baisse par brisage <b>${nf(Math.round((1-S.dec)*1000)/10)} %</b></span>`:''}
   ${S.left>0?`<span class="gd">Encore rentable <b>≈ ${S.left} brisage${S.left>1?'s':''}</b></span>`:S.be&&S.last.c<=S.be?'<span class="neg"><b>Plus rentable</b></span>':''}`}
-function addCalc(id,btn){const c=CALC.find(c=>c.id===id);c?c.q+=1:CALC.push({id,q:1});store.set('calc',CALC);CARTOPEN=true;CARTMINI=true;if(btn)bubble(btn,'Ajouté au Crafteur ✓')}
+function addToCalc(id,btn){const c=CALC.find(c=>c.id===id);c?c.q+=1:CALC.push({id,q:1});store.set('calc',CALC);CARTOPEN=true;CARTMINI=true;if(btn)bubble(btn,'Ajouté au Crafteur ✓')}
 const bDate=t=>new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
 function renderBHist(){
   const page=BSEL!=null&&BHIST.some(h=>h.id===BSEL);
@@ -838,7 +838,7 @@ function renderBPage(){
 }
 $('#bper').addEventListener('change',renderBHist);makeDD($('#bper'));
 $('#v-bris').addEventListener('click',e=>{
-  const ca=e.target.closest('[data-bca]');if(ca){addCalc(+ca.dataset.bca,ca);return}
+  const ca=e.target.closest('[data-bca]');if(ca){addToCalc(+ca.dataset.bca,ca);return}
   const d=e.target.closest('[data-bdel]');if(d){BHIST.splice(+d.dataset.bdel,1);saveBris();renderBHist();return}
   if(e.target.closest('#bback')){BSEL=null;renderBHist();return}
   if(e.target.closest('#bagain')){const x=BYID[BSEL];BSEL=null;if(x){BCUR.id=x.id;BCUR.runes=baseRunes(x).map(id=>({id,q:''}));$('#bq').value=x.n}renderBris();window.scrollTo({top:0,behavior:'smooth'});return}
@@ -864,7 +864,7 @@ function renderPrio(){
     <td class="num sc">+${fmt(r.tot)}</td><td><button class="addc" type="button" data-bca="${r.S.last.id}">Ajouter</button></td></tr>`).join('');
 }
 $('#psrt').addEventListener('change',renderPrio);makeDD($('#psrt'));
-$('#prb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a)addCalc(+a.dataset.bca,a)});
+$('#prb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a)addToCalc(+a.dataset.bca,a)});
 
 // ---------- Objets brisés ----------
 function renderDone(){
@@ -878,7 +878,7 @@ function renderDone(){
     <td><button class="addc" type="button" data-bca="${S.last.id}">Ajouter</button></td></tr>`).join('');
 }
 $('#dq').addEventListener('input',renderDone);
-$('#db').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a){addCalc(+a.dataset.bca,a);return}
+$('#db').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c){copyBtn(c);return}const a=e.target.closest('[data-bca]');if(a){addToCalc(+a.dataset.bca,a);return}
   const r=e.target.closest('[data-bo]');if(r){BSEL=+r.dataset.bo;setView('bris');window.scrollTo({top:0})}});
 const closeV=()=>{$('#vdlg').hidden=true};
 $('#vclose').addEventListener('click',closeV);
