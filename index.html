@@ -512,7 +512,7 @@ let HIST=[];
 async function saveHist(){store.set('crafts',HIST);if(LIVE){try{await fetch('/api/crafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(HIST)})}catch(e){}}}
 function renderHist(){
   $('#csave').disabled=!CALC.length; $('#csave').style.opacity=CALC.length?1:.5;
-  $('#hlist').innerHTML=HIST.length?HIST.map((h,k)=>`<div class="he"><time>${new Date(h.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})} ${new Date(h.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time><div class="its">${h.items.map(c=>{const x=BYID[c.id];return `<span>${img(x&&x.ic)}${c.q} × ${esc(x?x.n:c.n)}</span>`}).join('')}</div>${(()=>{const sale=h.sale!==undefined?h.sale:craftSale(h.items),ben=h.cost!=null&&sale!=null?Math.round(sale*0.98-h.cost):null;
+  $('#hlist').innerHTML=HIST.length?HIST.map((h,k)=>`<div class="he"><time>${new Date(h.at).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})} ${new Date(h.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</time><div class="its">${h.items.map(c=>{const x=BYID[c.id];return `<span>${img(x&&x.ic)}${c.q} × ${esc(x?x.n:c.n)}</span>`}).join('')}</div>${(()=>{const sale=h.sale??craftSale(h.items),ben=h.cost!=null&&sale!=null?Math.round(sale*0.98-h.cost):null;
     return `<div class="hm3"><span class="pill p1"><span>Coût</span>${fmt(h.cost)}</span><span class="pill p2"><span>Vente</span>${fmt(sale)}</span><span class="pill p3${ben!=null&&ben<0?' ng':''}"><span>Bénéfice</span>${ben==null?'—':(ben>0?'+':'')+fmt(ben)}</span></div>`})()}<button class="x" type="button" data-hx="${k}" aria-label="Supprimer ce craft">×</button></div>`).join(''):'<div class="empty">Aucun craft enregistré.</div>';
 }
 function addCalc(){
@@ -902,7 +902,7 @@ $('#btnRef').addEventListener('click',async()=>{
   await fetch('/api/refresh',{method:'POST'});poll();
 });
 (async()=>{
-  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]); ODONE=store.get('ocre',{}); BHIST=store.get('brisage',[]);
+  FAVS=store.get('favoris',{}); CALC=store.get('calc',[]).filter(c=>c&&typeof c.id==='number'); BOUGHT=new Set(store.get('bought',[])); HIST=store.get('crafts',[]); ODONE=store.get('ocre',{}); BHIST=store.get('brisage',[]);
   const h=location.hash.slice(1); VIEW=SECT[h]?h:'crafts';
   try{const r=await fetch('/api/status',{cache:'no-store'});if(r.ok){LIVE=true;try{const f=await (await fetch('/api/favs',{cache:'no-store'})).json();if(f&&Object.keys(f).length)FAVS=f}catch(e){}try{const h=await (await fetch('/api/crafts',{cache:'no-store'})).json();if(Array.isArray(h))HIST=h}catch(e){}try{const o=await (await fetch('/api/ocre',{cache:'no-store'})).json();if(o&&typeof o==='object')ODONE=o}catch(e){}try{const bh=await (await fetch('/api/brisage',{cache:'no-store'})).json();if(Array.isArray(bh))BHIST=bh}catch(e){}setView(VIEW);await poll();return}}catch(e){}
   try{const e=$('#embedded').textContent.trim();if(e)setData(JSON.parse(e))}catch(e){$('#stamp').textContent='Données indisponibles'}
