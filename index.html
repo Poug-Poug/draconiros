@@ -265,7 +265,7 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
     <div class="f s"><span>Rechercher</span><input type="search" id="fmq" placeholder="Objet ou rune…" autocomplete="off"></div>
   </div>
   <div class="psum" id="fmsum"></div>
-  <div class="scroll"><table><thead><tr><th class="l">Objet à forgemager</th><th>Niveau</th><th>Prix de l'objet</th><th class="l">Rune la plus rentable</th><th>XP / rune</th><th title="Prix des runes pour gagner 1 000 XP">Kamas / 1 000 XP</th><th class="l" title="Kamas / 1 000 XP">Autres runes</th></tr></thead><tbody id="fmb"></tbody></table></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet à forgemager</th><th>Niveau</th><th>Prix de l'objet</th><th class="l">Rune la plus rentable</th><th>XP / rune</th><th title="Prix des runes pour gagner 1 000 XP">Kamas / 1 000 XP</th><th title="Niveau de métier à partir duquel un objet plus rentable devient disponible">Jusqu'au niveau</th><th class="l" title="Kamas / 1 000 XP">Autres runes</th></tr></thead><tbody id="fmb"></tbody></table></div>
   <div class="empty" id="fmempty" hidden>Aucun objet avec un prix connu pour ce métier à ce niveau.</div>
   <div class="pintro" style="margin-top:10px">Estimation : XP ≈ niveau de l'objet × poids de la rune, pour chaque rune qui passe (une rune ratée ne rapporte rien). Un mage ne peut travailler que des objets jusqu'à son niveau de métier. Runes proposées : celles des caractéristiques déjà présentes sur l'objet, aux prix moyens MizanBot.</div>
 </section>
@@ -730,21 +730,24 @@ function renderFm(){
   if(!DATA)return; const job=$('#fmj').value, lv=Math.min(200,Math.max(1,+$('#fml').value||1)), lmax=lv, q=norm($('#fmq').value.trim());
   store.set('fm',{job,lv});
   const R=RBY(), byStat={};(DATA.runes||[]).map(fmRune).filter(r=>r&&r.u>0).forEach(r=>(byStat[r.st]=byStat[r.st]||[]).push(r));
-  const rows=DATA.items.filter(x=>FMJ[job].includes(x.t)&&x.l<=lmax&&(x.rn||[]).length).map(x=>{
+  const all=DATA.items.filter(x=>FMJ[job].includes(x.t)&&(x.rn||[]).length).map(x=>{
     const price=[x.cost,x.sale].filter(v=>v>0), pr=price.length?Math.min(...price):null; if(pr==null)return null;
     const st=[...new Set(x.rn.map(id=>R[id]&&fmRune(R[id])).filter(Boolean).map(r=>r.st))];
     const c=st.flatMap(s=>byStat[s]||[]).map(r=>({...r,xp:x.l*r.w,k:r.u/(x.l*r.w)*1000})).sort((a,b)=>a.k-b.k); if(!c.length)return null;
     return {x,pr,src:pr===x.cost?'craft':'HDV',c};
-  }).filter(Boolean).filter(r=>!q||norm(r.x.n).includes(q)||r.c.some(c=>norm(c.n).includes(q))).sort((a,b)=>a.c[0].k-b.c[0].k||a.pr-b.pr);
-  const b=rows[0];
+  }).filter(Boolean), up=all.filter(o=>o.x.l>lmax).sort((a,b)=>a.x.l-b.x.l||a.c[0].k-b.c[0].k);
+  const nextOf=r=>up.find(o=>o.c[0].k<r.c[0].k)||null;
+  const rows=all.filter(r=>r.x.l<=lmax).filter(r=>!q||norm(r.x.n).includes(q)||r.c.some(c=>norm(c.n).includes(q))).sort((a,b)=>a.c[0].k-b.c[0].k||a.pr-b.pr);
+  const b=[...rows].sort((a,c)=>a.c[0].k-c.c[0].k||a.pr-c.pr)[0], bn=b&&nextOf(b);
   $('#fmsum').innerHTML=`<div><small>Objets utilisables</small><b>Niv. 1 à ${lmax}</b><span>Jusqu'au niveau de ton métier</span></div>`+
-    (b?`<div class="best"><small>Meilleure option</small><b>${fmt(b.c[0].k)} kamas / 1 000 XP</b><span>${esc(b.c[0].n)} sur ${esc(b.x.n)}</span></div>`:'');
+    (b?`<div class="best"><small>Meilleure option</small><b>${fmt(b.c[0].k)} kamas / 1 000 XP</b><span>${esc(b.c[0].n)} sur ${esc(b.x.n)}</span><span>Jusqu'au niveau ${bn?bn.x.l:200}</span></div>`+
+    (bn?`<div><small>Objet suivant · dès le niveau ${bn.x.l}</small><b>${esc(bn.x.n)}</b><span>${esc(bn.c[0].n)} · ${fmt(bn.c[0].k)} kamas / 1 000 XP · ${fmt(bn.pr)} (${bn.src})</span></div>`:''):'');
   $('#fmempty').hidden=rows.length>0;
   $('#fmb').innerHTML=rows.slice(0,q?200:80).map(r=>{const t=r.c[0],alt=r.c.slice(1).filter((c,i,a)=>a.findIndex(d=>d.st===c.st)===i).slice(0,3);
     return `<tr><td class="l"><div class="nm">${img(r.x.ic)}<div>${esc(r.x.n)}${cpb(r.x.n)}<small>${esc(r.x.t)}</small></div></div></td><td class="num">${r.x.l}</td>
     <td class="num">${fmt(r.pr)}<span class="src">${r.src}</span></td>
     <td class="l"><div class="rn">${img(t.ic)}<div>${esc(t.n)}${cpb(t.n)}<small>poids ${nf(t.w)} · ${fmt(t.u)} kamas</small></div></div></td>
-    <td class="num">${fmt(t.xp)}</td><td class="num sc">${fmt(t.k)}</td>
+    <td class="num">${fmt(t.xp)}</td><td class="num sc">${fmt(t.k)}</td><td class="num">${(n=>n?n.x.l+'<span class="src">puis '+esc(n.x.n)+'</span>':'200')(nextOf(r))}</td>
     <td class="alt">${alt.map(c=>`${esc(c.n.replace(/^Rune /,''))} · ${fmt(c.k)}`).join('<br>')}</td></tr>`}).join('');
 }
 ['#fml','#fmq'].forEach(s=>$(s).addEventListener('input',renderFm));$('#fmj').addEventListener('change',renderFm);
