@@ -12,7 +12,7 @@
 :root{color-scheme:dark;--bg:#0d1016;--pan:#151a23;--pan2:#1c2330;--line:#273040;--ink:#e8ecf2;--mut:#8d98ab;--gold:#f0b542;--gold2:#ffd27a;--ok:#3fcf8e;--mid:#f39c3d;--bad:#f0566b}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0;font-size:clamp(24px,2.6vw,38px)}
+h1{font-family:Sora,Inter,sans-serif;line-height:1.05;margin:0;font-size:clamp(24px,2.6vw,32px)}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
@@ -45,7 +45,8 @@ nav{display:flex;gap:4px;margin-top:18px}
 .menu button{display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:10px;padding:0 13px;white-space:nowrap;height:44px;cursor:pointer;color:var(--mut);font:600 15px Sora,Inter,sans-serif;transition:all .15s}
 .menu button svg{width:19px;height:19px;flex:none}.top h1{white-space:nowrap}.vbtn,#btnRef{white-space:nowrap}.menu{margin-left:20px}.menu button:hover{color:var(--ink);background:#ffffff08}
 .menu button[aria-selected=true]{background:linear-gradient(180deg,#2a2212,#1f1a10);color:var(--gold2);box-shadow:inset 0 0 0 1px #f0b54255}
-@media(max-width:900px){.menu{margin:8px 0 0;order:3;width:100%}.menu button{flex:1;justify-content:center}}
+.menu button{padding:0 10px;gap:6px;font-size:14px}.menu{margin-left:14px}
+@media(max-width:1230px){.top{flex-wrap:wrap}.menu{margin:8px 0 0;order:3;width:100%}.menu button{flex:1;justify-content:center}}
 nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 16px;cursor:pointer;color:var(--mut);font-weight:500;min-height:44px}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
 </style>
@@ -60,6 +61,7 @@ nav button[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
       <button role="tab" id="m-perco" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l8-6 8 6"/><path d="M6 9v11h12V9"/><path d="M10 20v-5h4v5"/></svg>Percepteurs</button>
       <button role="tab" id="m-bris" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L3.5 14.5a2.1 2.1 0 0 0 3 3L14 10"/><path d="M17 17l1.5 1.5M20 14.5l1 .5M14.5 20l.5 1"/></svg>Brisage</button>
       <button role="tab" id="m-ocre" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c4 3.2 6 6.4 6 9.6A6 6 0 0 1 6 12.6C6 9.4 8 6.2 12 3z"/><path d="M12 21v-6M9.5 15.5L12 18l2.5-2.5"/></svg>Moisson</button>
+      <button role="tab" id="m-fm" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M15 9l2-2"/><path d="M18 3v3M16.5 4.5h3M20 9v2M19 10h2M11 3v2M10 4h2"/></svg>Forgemagie</button>
     </div>
     <div class="ref">
       <div><div class="stamp" id="stamp">Chargement des données…</div><div class="bar" id="bar"><i></i></div><div class="msg" id="msg"></div></div>
@@ -254,6 +256,20 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
 .psum small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.psum b{font:700 20px Sora,Inter,sans-serif;font-variant-numeric:tabular-nums}.psum span{font-size:13px;color:var(--mut)}
 .psum .best{border-color:#f0b54266;background:#f0b5420d}.psum .best b{color:var(--gold2)}
 </style>
+<section class="wrap" id="v-fm" hidden>
+  <div class="row pctl">
+    <div class="f"><span>Métier</span><select id="fmj" aria-label="Métier de forgemagie">
+      <option value="jo">Joaillomage · anneaux, amulettes</option><option value="co">Cordomage · bottes, ceintures</option><option value="cs">Costumage · chapeaux, capes</option>
+      <option value="fo">Forgemage · épées, dagues, marteaux, haches, pelles</option><option value="sc">Sculptemage · arcs, baguettes, bâtons</option><option value="fa">Façomage · boucliers</option></select></div>
+    <div class="f"><span>Niveau du métier</span><input type="number" id="fml" min="1" max="200" value="1"></div>
+    <div class="f s"><span>Rechercher</span><input type="search" id="fmq" placeholder="Objet ou rune…" autocomplete="off"></div>
+  </div>
+  <div class="psum" id="fmsum"></div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet à forgemager</th><th>Niveau</th><th>Prix de l'objet</th><th class="l">Rune la plus rentable</th><th>XP / rune</th><th title="Prix des runes pour gagner 1 000 XP">Kamas / 1 000 XP</th><th class="l" title="Kamas / 1 000 XP">Autres runes</th></tr></thead><tbody id="fmb"></tbody></table></div>
+  <div class="empty" id="fmempty" hidden>Aucun objet avec un prix connu pour ce métier à ce niveau.</div>
+  <div class="pintro" style="margin-top:10px">Estimation : XP ≈ niveau de l'objet × poids de la rune, pour chaque rune qui passe (une rune ratée ne rapporte rien). Un mage ne peut travailler que des objets jusqu'au double de son niveau de métier. Runes proposées : celles des caractéristiques déjà présentes sur l'objet, aux prix moyens MizanBot.</div>
+</section>
+<style>#v-fm{padding:18px 16px 40px}#v-fm input[type=number]{width:120px}#fmb .rn{display:flex;align-items:center;gap:8px;font-weight:600}#fmb .rn small{display:block;color:var(--mut);font-weight:400;font-size:12px}#fmb .alt{font-size:12px;color:var(--mut);text-align:left;max-width:260px}</style>
 <section class="wrap" id="v-perco" hidden>
   <div class="pintro">Percepteur à <b>200 de prospection</b>, rempli à <b>1 000 pods</b>, posé avec la potion de la tranche de niveau de la zone. Valeurs au prix moyen MizanBot ; coffres, monstres d'événement et archimonstres exclus ; boss comptés seulement dans les donjons. Chances par monstre vaincu, moyenne des monstres de la zone.</div>
   <div class="row pctl">
@@ -389,7 +405,7 @@ const mReal=x=>x.min!=null&&x.cost!=null?Math.round(x.min*0.98-x.cost):null;
 const sReal=x=>{const m=mReal(x);return m!=null&&x.cost?Math.round(m/Math.sqrt(x.cost)*10)/10:null};
 
 function setData(d){
-  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris();if(VIEW==='prio')renderPrio();if(VIEW==='done')renderDone()}
+  DATA=d;BYID={};d.items.forEach(x=>BYID[x.id]=x); if(window.CARTREADY){fillPerco();if(VIEW==='perco')renderPerco();if(VIEW==='pet')renderPet();fillOcre();if(VIEW==='ocre')renderOcre();if(VIEW==='bris')renderBris();if(VIEW==='prio')renderPrio();if(VIEW==='done')renderDone();if(VIEW==='fm')renderFm()}
   const jobs=[...new Set(d.items.map(x=>x.j))].filter(j=>j!=='Base').sort((a,b)=>a.localeCompare(b,'fr'));
   const cur=[$('#job').value,prefs.job].find(j=>j&&jobs.includes(j))||'Façonneur';
   $('#job').innerHTML=jobs.map(j=>`<option${j===cur?' selected':''}>${esc(j)}</option>`).join('');
@@ -526,24 +542,24 @@ function addCalc(){
   const q=Math.max(1,+$('#cn').value||1), e=CALC.find(c=>c.id===x.id);
   e?e.q+=q:CALC.push({id:x.id,q}); $('#cq').value='';$('#cn').value=1;PICK=null;$('#clist').hidden=true; renderCalc(); $('#cq').focus();
 }
-const SECT={crafts:'at',favoris:'at',calc:'at',pet:'at',bris:'br',prio:'br',done:'br',perco:'pc',ocre:'oc'};
+const SECT={crafts:'at',favoris:'at',calc:'at',pet:'at',bris:'br',prio:'br',done:'br',perco:'pc',ocre:'oc',fm:'fm'};
 const TABS={at:['crafts','calc','pet','favoris'],br:['bris','prio','done']};
 let LAST={at:'crafts',br:'bris'};
 function setView(v){
   VIEW=v; const sc=SECT[v]||'at'; if(LAST[sc])LAST[sc]=v;
   const pt=v==='pet', pb=v==='bris', pr=v==='prio', pd=v==='done', it=v==='crafts'||v==='favoris';
   Object.keys(SECT).forEach(k=>{const t=$('#t-'+k);if(t){t.setAttribute('aria-selected',k===v);t.hidden=!(TABS[sc]||[]).includes(k)}});
-  [['atelier','at'],['bris','br'],['perco','pc'],['ocre','oc']].forEach(([m,c])=>$('#m-'+m).setAttribute('aria-selected',sc===c));
+  [['atelier','at'],['bris','br'],['perco','pc'],['ocre','oc'],['fm','fm']].forEach(([m,c])=>$('#m-'+m).setAttribute('aria-selected',sc===c));
   $('#subnav').hidden=!TABS[sc];
   $('#ctl').hidden=!it; $('#v-table').hidden=!it; $('#foot').hidden=!it; $('#v-calc').hidden=v!=='calc';
-  $('#v-bris').hidden=!pb; $('#v-prio').hidden=!pr; $('#v-done').hidden=!pd; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=v!=='ocre'; $('#v-pet').hidden=!pt;
-  if(window.CARTREADY){if(pt)renderPet(); if(pb)renderBris(); if(pr)renderPrio(); if(pd)renderDone(); if(v==='perco')renderPerco(); if(v==='ocre'){fillOcre();renderOcre()}}
+  $('#v-bris').hidden=!pb; $('#v-prio').hidden=!pr; $('#v-done').hidden=!pd; $('#v-perco').hidden=v!=='perco'; $('#v-ocre').hidden=v!=='ocre'; $('#v-pet').hidden=!pt; $('#v-fm').hidden=v!=='fm';
+  if(window.CARTREADY){if(pt)renderPet(); if(pb)renderBris(); if(pr)renderPrio(); if(pd)renderDone(); if(v==='perco')renderPerco(); if(v==='ocre'){fillOcre();renderOcre()} if(v==='fm')renderFm()}
   if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   rerender(); if(window.CARTREADY){if(v!=='calc'&&CALC.length){CARTOPEN=true;CARTMINI=true}renderCart()}
 }
 Object.keys(SECT).filter(k=>$('#t-'+k)).forEach(k=>$('#t-'+k).addEventListener('click',()=>{if(k==='bris'&&VIEW==='bris')BSEL=null;setView(k)}));
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECT[h]&&h!==VIEW)setView(h)});
-$('#m-atelier').addEventListener('click',()=>setView(LAST.at));$('#m-bris').addEventListener('click',()=>setView(LAST.br));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));
+$('#m-atelier').addEventListener('click',()=>setView(LAST.at));$('#m-bris').addEventListener('click',()=>setView(LAST.br));$('#m-perco').addEventListener('click',()=>setView('perco'));$('#m-ocre').addEventListener('click',()=>setView('ocre'));$('#m-fm').addEventListener('click',()=>setView('fm'));
 $('#job').addEventListener('change',()=>{fillCats();rerender()});
 ['#cat','#sort','#lmin','#lmax'].forEach(s=>$(s).addEventListener('change',rerender));
 $('#q').addEventListener('input',rerender);
@@ -700,6 +716,41 @@ function renderPet(){
 ['#pl0','#pl1','#px0','#pfq'].forEach(s=>$(s).addEventListener('input',renderPet));
 $('#pfb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c)copyBtn(c)});
 
+
+// ---------- Forgemagie : montée du métier ----------
+const FMJ={jo:['Anneau','Amulette'],co:['Bottes','Ceinture'],cs:['Chapeau','Cape'],fo:['Épée','Dague','Marteau','Hache','Pelle','Faux','Lance'],sc:['Arc','Baguette','Bâton'],fa:['Bouclier']};
+const FMW={'Ga Pa':100,'Ga Pme':90,'Po':51,'Invo':30,'Do':20,'Do Per So':15,'Do Per Ar':15,'Do Per Di':15,'Do Per Mé':15,'Ré Per Di':10,'Ré Per Mé':10,'Cri':10,'So':10,
+  'Ré Pa':7,'Ré Pme':7,'Ret Pa':7,'Ret Pme':7,'Ré Per Air':6,'Ré Per Eau':6,'Ré Per Feu':6,'Ré Per Neutre':6,'Ré Per Terre':6,
+  'Do Air':5,'Do Cri':5,'Do Eau':5,'Do Feu':5,'Do Neutre':5,'Do Pou':5,'Do Terre':5,'Do Pi':5,'Do Ren':5,'Fui':4,'Tac':4,'Prospe':3,'Sa':3,'Pui':2,'Per Pi':2,
+  'Ré Air':2,'Ré Cri':2,'Ré Eau':2,'Ré Feu':2,'Ré Neutre':2,'Ré Pou':2,'Ré Terre':2,'Age':1,'Cha':1,'Fo':1,'Ine':1,'Pod':.25,'Vi':.2,'Ini':.1};
+const FMB={Vi:[5,15,50],Ini:[10,30,100],Pod:[10,30,100]};
+function fmRune(r){const m=/^Rune (?:(Pa|Ra) )?(.+)$/.exec(r.n);if(!m||/^(Ta|Pata|Rata) /.test(r.n.slice(5)))return null;const st=m[2],w=FMW[st];if(w==null)return null;
+  const t=m[1]==='Ra'?2:m[1]==='Pa'?1:0, b=(FMB[st]||[1,3,10])[t];return {id:r.id,n:r.n,ic:r.ic,u:r.u,st,w:b*w}}
+function renderFm(){
+  if(!DATA)return; const job=$('#fmj').value, lv=Math.min(200,Math.max(1,+$('#fml').value||1)), lmax=Math.min(200,2*lv), q=norm($('#fmq').value.trim());
+  store.set('fm',{job,lv});
+  const R=RBY(), byStat={};(DATA.runes||[]).map(fmRune).filter(r=>r&&r.u>0).forEach(r=>(byStat[r.st]=byStat[r.st]||[]).push(r));
+  const rows=DATA.items.filter(x=>FMJ[job].includes(x.t)&&x.l<=lmax&&(x.rn||[]).length).map(x=>{
+    const price=[x.cost,x.sale].filter(v=>v>0), pr=price.length?Math.min(...price):null; if(pr==null)return null;
+    const st=[...new Set(x.rn.map(id=>R[id]&&fmRune(R[id])).filter(Boolean).map(r=>r.st))];
+    const c=st.flatMap(s=>byStat[s]||[]).map(r=>({...r,xp:x.l*r.w,k:r.u/(x.l*r.w)*1000})).sort((a,b)=>a.k-b.k); if(!c.length)return null;
+    return {x,pr,src:pr===x.cost?'craft':'HDV',c};
+  }).filter(Boolean).filter(r=>!q||norm(r.x.n).includes(q)||r.c.some(c=>norm(c.n).includes(q))).sort((a,b)=>a.c[0].k-b.c[0].k||a.pr-b.pr);
+  const b=rows[0];
+  $('#fmsum').innerHTML=`<div><small>Objets utilisables</small><b>Niv. 1 à ${lmax}</b><span>Métier niveau ${lv} (au maximum le double)</span></div>`+
+    (b?`<div class="best"><small>Meilleure option</small><b>${fmt(b.c[0].k)} kamas / 1 000 XP</b><span>${esc(b.c[0].n)} sur ${esc(b.x.n)}</span></div>`:'');
+  $('#fmempty').hidden=rows.length>0;
+  $('#fmb').innerHTML=rows.slice(0,q?200:80).map(r=>{const t=r.c[0],alt=r.c.slice(1).filter((c,i,a)=>a.findIndex(d=>d.st===c.st)===i).slice(0,3);
+    return `<tr><td class="l"><div class="nm">${img(r.x.ic)}<div>${esc(r.x.n)}${cpb(r.x.n)}<small>${esc(r.x.t)}</small></div></div></td><td class="num">${r.x.l}</td>
+    <td class="num">${fmt(r.pr)}<span class="src">${r.src}</span></td>
+    <td class="l"><div class="rn">${img(t.ic)}<div>${esc(t.n)}${cpb(t.n)}<small>poids ${nf(t.w)} · ${fmt(t.u)} kamas</small></div></div></td>
+    <td class="num">${fmt(t.xp)}</td><td class="num sc">${fmt(t.k)}</td>
+    <td class="alt">${alt.map(c=>`${esc(c.n.replace(/^Rune /,''))} · ${fmt(c.k)}`).join('<br>')}</td></tr>`}).join('');
+}
+['#fml','#fmq'].forEach(s=>$(s).addEventListener('input',renderFm));$('#fmj').addEventListener('change',renderFm);
+$('#fmb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c)copyBtn(c)});
+{const f=store.get('fm',null);if(f){if(FMJ[f.job])$('#fmj').value=f.job;if(f.lv)$('#fml').value=f.lv}}
+makeDD($('#fmj'));
 // ---------- Moisson (Dofus Ocre) ----------
 let ODONE={};
 async function saveOcre(){store.set('ocre',ODONE);if(LIVE){try{await fetch('/api/ocre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(ODONE)})}catch(e){}}}
