@@ -265,9 +265,9 @@ td.ed{cursor:text}td.ed:hover{outline:1px dashed var(--line);outline-offset:-4px
     <div class="f s"><span>Rechercher</span><input type="search" id="fmq" placeholder="Objet ou rune…" autocomplete="off"></div>
   </div>
   <div class="psum" id="fmsum"></div>
-  <div class="scroll"><table><thead><tr><th class="l">Objet à forgemager</th><th>Niveau</th><th>Prix de l'objet</th><th class="l">Rune la plus rentable</th><th>XP / rune</th><th title="Prix des runes pour gagner 1 000 XP">Kamas / 1 000 XP</th><th title="Niveau de métier à partir duquel un objet plus rentable devient disponible">Jusqu'au niveau</th><th class="l" title="Kamas / 1 000 XP">Autres runes</th></tr></thead><tbody id="fmb"></tbody></table></div>
-  <div class="empty" id="fmempty" hidden>Aucun objet avec un prix connu pour ce métier à ce niveau.</div>
-  <div class="pintro" style="margin-top:10px">Estimation : XP ≈ niveau de l'objet × poids de la rune, pour chaque rune qui passe (une rune ratée ne rapporte rien). Un mage ne peut travailler que des objets jusqu'à son niveau de métier. Runes proposées : celles des caractéristiques déjà présentes sur l'objet, aux prix moyens MizanBot.</div>
+  <div class="scroll"><table><thead><tr><th class="l">Objet à forgemager</th><th>Niveau</th><th>Prix de l'objet</th><th class="l">Rune la plus rentable</th><th>XP / rune</th><th title="Prix des runes pour gagner 1 000 XP">Kamas / 1 000 XP</th><th title="Niveau de métier à partir duquel un autre objet coûte au moins 25 % de moins par XP">Jusqu'au niveau</th><th class="l" title="Kamas / 1 000 XP">Autres runes</th></tr></thead><tbody id="fmb"></tbody></table></div>
+  <div class="empty" id="fmempty" hidden>Aucun objet avec un prix connu dans les 20 niveaux sous ton niveau de métier.</div>
+  <div class="pintro" style="margin-top:10px">Estimation : XP ≈ niveau de l'objet × poids de la rune, pour chaque rune qui passe (une rune ratée ne rapporte rien), réduite de 5 % par niveau d'écart sous ton niveau de métier (le % sous l'XP), donc nulle à 20 niveaux d'écart. On change d'objet quand un autre fait économiser au moins 25 % par XP. Un mage ne peut travailler que des objets jusqu'à son niveau de métier. Runes proposées : celles des caractéristiques déjà présentes sur l'objet, aux prix moyens MizanBot.</div>
 </section>
 <style>#v-fm{padding:18px 16px 40px}#v-fm input[type=number]{width:120px}#fmb .rn{display:flex;align-items:center;gap:8px;font-weight:600}#fmb .rn small{display:block;color:var(--mut);font-weight:400;font-size:12px}#fmb .alt{font-size:12px;color:var(--mut);text-align:left;max-width:260px}</style>
 <section class="wrap" id="v-perco" hidden>
@@ -726,29 +726,32 @@ const FMW={'Ga Pa':100,'Ga Pme':90,'Po':51,'Invo':30,'Do':20,'Do Per So':15,'Do 
 const FMB={Vi:[5,15,50],Ini:[10,30,100],Pod:[10,30,100]};
 function fmRune(r){const m=/^Rune (?:(Pa|Ra) )?(.+)$/.exec(r.n);if(!m||/^(Ta|Pata|Rata) /.test(r.n.slice(5)))return null;const st=m[2],w=FMW[st];if(w==null)return null;
   const t=m[1]==='Ra'?2:m[1]==='Pa'?1:0, b=(FMB[st]||[1,3,10])[t];return {id:r.id,n:r.n,ic:r.ic,u:r.u,st,w:b*w}}
+const fmM=d=>d<0||d>=20?0:1-d/20;   // XP réduite de 5 % par niveau d'écart sous le niveau du métier, nulle à 20 niveaux
 function renderFm(){
-  if(!DATA)return; const job=$('#fmj').value, lv=Math.min(200,Math.max(1,+$('#fml').value||1)), lmax=lv, q=norm($('#fmq').value.trim());
+  if(!DATA)return; const job=$('#fmj').value, lv=Math.min(200,Math.max(1,+$('#fml').value||1)), q=norm($('#fmq').value.trim());
   store.set('fm',{job,lv});
   const R=RBY(), byStat={};(DATA.runes||[]).map(fmRune).filter(r=>r&&r.u>0).forEach(r=>(byStat[r.st]=byStat[r.st]||[]).push(r));
   const all=DATA.items.filter(x=>FMJ[job].includes(x.t)&&(x.rn||[]).length).map(x=>{
     const price=[x.cost,x.sale].filter(v=>v>0), pr=price.length?Math.min(...price):null; if(pr==null)return null;
     const st=[...new Set(x.rn.map(id=>R[id]&&fmRune(R[id])).filter(Boolean).map(r=>r.st))];
-    const c=st.flatMap(s=>byStat[s]||[]).map(r=>({...r,xp:x.l*r.w,k:r.u/(x.l*r.w)*1000})).sort((a,b)=>a.k-b.k); if(!c.length)return null;
-    return {x,pr,src:pr===x.cost?'craft':'HDV',c};
-  }).filter(Boolean), up=all.filter(o=>o.x.l>lmax).sort((a,b)=>a.x.l-b.x.l||a.c[0].k-b.c[0].k);
-  const nextOf=r=>up.find(o=>o.c[0].k<r.c[0].k)||null;
-  const rows=all.filter(r=>r.x.l<=lmax).filter(r=>!q||norm(r.x.n).includes(q)||r.c.some(c=>norm(c.n).includes(q))).sort((a,b)=>a.c[0].k-b.c[0].k||a.pr-b.pr);
-  const b=[...rows].sort((a,c)=>a.c[0].k-c.c[0].k||a.pr-c.pr)[0], bn=b&&nextOf(b);
-  $('#fmsum').innerHTML=`<div><small>Objets utilisables</small><b>Niv. 1 à ${lmax}</b><span>Jusqu'au niveau de ton métier</span></div>`+
-    (b?`<div class="best"><small>Meilleure option</small><b>${fmt(b.c[0].k)} kamas / 1 000 XP</b><span>${esc(b.c[0].n)} sur ${esc(b.x.n)}</span><span>Jusqu'au niveau ${bn?bn.x.l:200}</span></div>`+
-    (bn?`<div><small>Objet suivant · dès le niveau ${bn.x.l}</small><b>${esc(bn.x.n)}</b><span>${esc(bn.c[0].n)} · ${fmt(bn.c[0].k)} kamas / 1 000 XP · ${fmt(bn.pr)} (${bn.src})</span></div>`:''):'');
+    const c=st.flatMap(s=>byStat[s]||[]).map(r=>({...r,kb:r.u/(x.l*r.w)*1000})).sort((a,b)=>a.kb-b.kb); if(!c.length)return null;
+    return {x,pr,src:pr===x.cost?'craft':'HDV',c,kb:c[0].kb};
+  }).filter(Boolean);
+  const kAt=(r,L)=>{const m=fmM(L-r.x.l);return m?r.kb/m:Infinity};
+  const best={};for(let L=lv;L<=200;L++){let o=null,k=Infinity;all.forEach(r=>{const v=kAt(r,L);if(v<k||(v===k&&o&&r.pr<o.pr)){k=v;o=r}});best[L]={o,k}}
+  const until=r=>{for(let L=lv+1;L<=200;L++){const B=best[L];if(B.o&&B.o!==r&&B.k<0.75*kAt(r,L))return {L,o:B.o}}return null};
+  const rows=all.filter(r=>fmM(lv-r.x.l)>0).filter(r=>!q||norm(r.x.n).includes(q)||r.c.some(c=>norm(c.n).includes(q))).sort((a,b)=>kAt(a,lv)-kAt(b,lv)||a.pr-b.pr);
+  const b=[...rows].sort((a,c)=>kAt(a,lv)-kAt(c,lv)||a.pr-c.pr)[0], bn=b&&until(b);
+  $('#fmsum').innerHTML=`<div><small>Objets utiles</small><b>Niv. ${Math.max(1,lv-19)} à ${lv}</b><span>XP réduite sous ton niveau, nulle à 20 niveaux d'écart</span></div>`+
+    (b?`<div class="best"><small>Meilleure option</small><b>${fmt(kAt(b,lv))} kamas / 1 000 XP</b><span>${esc(b.c[0].n)} sur ${esc(b.x.n)} (niv. ${b.x.l})</span><span>Jusqu'au niveau ${bn?bn.L:200}</span></div>`+
+    (bn?`<div><small>Objet suivant · dès le niveau ${bn.L}</small><b>${esc(bn.o.x.n)} (niv. ${bn.o.x.l})</b><span>${esc(bn.o.c[0].n)} · ${fmt(bn.o.pr)} (${bn.o.src})</span></div>`:''):'');
   $('#fmempty').hidden=rows.length>0;
-  $('#fmb').innerHTML=rows.slice(0,q?200:80).map(r=>{const t=r.c[0],alt=r.c.slice(1).filter((c,i,a)=>a.findIndex(d=>d.st===c.st)===i).slice(0,3);
+  $('#fmb').innerHTML=rows.slice(0,q?200:80).map(r=>{const m=fmM(lv-r.x.l),t=r.c[0],alt=r.c.slice(1).filter((c,i,a)=>a.findIndex(d=>d.st===c.st)===i).slice(0,3),u=until(r);
     return `<tr><td class="l"><div class="nm">${img(r.x.ic)}<div>${esc(r.x.n)}${cpb(r.x.n)}<small>${esc(r.x.t)}</small></div></div></td><td class="num">${r.x.l}</td>
     <td class="num">${fmt(r.pr)}<span class="src">${r.src}</span></td>
     <td class="l"><div class="rn">${img(t.ic)}<div>${esc(t.n)}${cpb(t.n)}<small>poids ${nf(t.w)} · ${fmt(t.u)} kamas</small></div></div></td>
-    <td class="num">${fmt(t.xp)}</td><td class="num sc">${fmt(t.k)}</td><td class="num">${(n=>n?n.x.l+'<span class="src">puis '+esc(n.x.n)+'</span>':'200')(nextOf(r))}</td>
-    <td class="alt">${alt.map(c=>`${esc(c.n.replace(/^Rune /,''))} · ${fmt(c.k)}`).join('<br>')}</td></tr>`}).join('');
+    <td class="num">${fmt(r.x.l*t.w*m)}<span class="src">${Math.round(m*100)} %</span></td><td class="num sc">${fmt(t.kb/m)}</td><td class="num">${u?u.L+'<span class="src">puis '+esc(u.o.x.n)+'</span>':'200'}</td>
+    <td class="alt">${alt.map(c=>`${esc(c.n.replace(/^Rune /,''))} · ${fmt(c.kb/m)}`).join('<br>')}</td></tr>`}).join('');
 }
 ['#fml','#fmq'].forEach(s=>$(s).addEventListener('input',renderFm));$('#fmj').addEventListener('change',renderFm);
 $('#fmb').addEventListener('click',e=>{const c=e.target.closest('[data-cp]');if(c)copyBtn(c)});
