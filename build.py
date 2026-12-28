@@ -77,7 +77,7 @@ def build():
     bf = L('brisfx.json', {})
     for x in out:
         if str(x['id']) in bf: x['rn'] = bf[str(x['id'])]       # runes que peut donner l'objet au brisage
-    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz), 'runes': runes(avg, miz)}
+    return {'generated_at': now, 'server': 'Draconiros', 'items': out, 'perco': perco(avg), 'pet': pet(avg, miz), 'ocre': ocre(avg, miz), 'runes': runes(avg, miz), 'farm': farm(avg, name)}
 
 # Runes de forgemagie (brisage) : prix moyen MizanBot
 def runes(avg, miz):
@@ -133,6 +133,18 @@ def perco(avg):
                     'full': round(full), 'net': round(net), 'kill': round(PODS / W), 'sc': round(net / math.sqrt(pot), 1) if pot else None,
                     'drops': drops[:12]})
     return out
+
+
+# Farm : monstres et drops par lieu (farm_src.json) + prix moyens des ressources et des clés
+def farm(avg, name):
+    src = L('farm_src.json', None)
+    if not src: return {}
+    ids = {str(d[0]) for m in src['mons'].values() for d in m[6]} | {str(z['key']) for z in src['zones'] if z.get('key')}
+    it = {}
+    for i in ids:
+        e = src['items'].get(i, {}); pr = avg(i)
+        it[i] = {'n': e.get('n') or name(i), 'ic': e.get('ic'), 'u': round(pr) if pr else None}
+    return {'zones': src['zones'], 'mons': src['mons'], 'items': it}
 
 
 def write():

@@ -87,6 +87,8 @@ class H(http.server.SimpleHTTPRequestHandler):
             f = sources.P("favoris.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {})
         elif s.path.startswith("/api/brisage"):
             f = sources.P("brisage.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])
+        elif s.path.startswith("/api/farm"):
+            f = sources.P("farm.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else [])
         elif s.path.startswith("/api/ocre"):
             f = sources.P("ocre_done.json"); s.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {})
         elif s.path.startswith("/api/crafts"):
@@ -167,6 +169,10 @@ class H(http.server.SimpleHTTPRequestHandler):
             n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"[]")
             if not isinstance(obj, list): return s.send_json({"error": "Format invalide"}, 400)
             json.dump(obj, open(sources.P("brisage.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
+        elif s.path.startswith("/api/farm"):
+            n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"[]")
+            if not isinstance(obj, list): return s.send_json({"error": "Format invalide"}, 400)
+            json.dump(obj, open(sources.P("farm.json"), "w", encoding="utf-8"), ensure_ascii=False); s.send_json({"ok": True})
         elif s.path.startswith("/api/ocre"):
             n = int(s.headers.get("Content-Length", 0)); obj = json.loads(s.rfile.read(n) or b"{}")
             if not isinstance(obj, dict): return s.send_json({"error": "Format invalide"}, 400)
