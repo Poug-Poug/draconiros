@@ -144,8 +144,8 @@ def farm(avg, name, miz, now):
     for i in ids:
         e = src['items'].get(i, {}); r = miz.get(i) or {}; g = r.get('game') or {}; pr = avg(i)
         cat = ((r.get('category') or {}).get('name') or '')
-        # prix écartés : objets d'apparat (ventes de collection isolées), prix moyen de plus de 10 jours, ou signalé aberrant
-        if pr and ("apparat" in cat or now - (g.get('at') or now) > 10 * 86400 or g.get('unverified') == 'outlier'): pr = None
+        # prix écartés : apparat et costumes (ventes de collection isolées), prix moyen de plus de 10 jours, ou signalé aberrant
+        if pr and ("apparat" in cat or cat == "Costume" or now - (g.get('at') or now) > 10 * 86400 or g.get('unverified') == 'outlier'): pr = None
         it[i] = {'n': e.get('n') or name(i), 'ic': e.get('ic'), 'u': round(pr) if pr else None}
     return {'zones': src['zones'], 'mons': src['mons'], 'items': it}
 
