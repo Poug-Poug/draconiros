@@ -833,7 +833,7 @@ $('#farmb').addEventListener('click',e=>{
 });
 $('#farmh').addEventListener('click',e=>{const d=e.target.closest('[data-fdel]');if(d){FHIST=FHIST.filter(h=>h.at!==+d.dataset.fdel);saveFarm();renderFarm()}});
 {const fs=store.get('farmset',null);if(fs){FS.forEach(id=>{if(fs[id]!=null)$('#'+id).value=fs[id]});$('#fsk').checked=!!fs.fsk}}
-{const lv=[1,...Array.from({length:10},(_,i)=>(i+1)*20)];$('#fqmin').innerHTML=lv.map(v=>`<option value="${v}">${v}</option>`).join('');$('#fqmax').innerHTML=$('#fqmin').innerHTML;$('#fqmax').value='200';}
+{const lv=[1,...Array.from({length:20},(_,i)=>(i+1)*10)];$('#fqmin').innerHTML=lv.map(v=>`<option value="${v}">${v}</option>`).join('');$('#fqmax').innerHTML=$('#fqmin').innerHTML;$('#fqmax').value='200';}
 ['#fqmin','#fqmax','#fqty','#fsel'].forEach(s=>{$(s).addEventListener('change',renderFarm)});
 ['#fqq',...FS.filter(id=>id!=='fsel').map(i=>'#'+i)].forEach(s=>$(s).addEventListener('input',renderFarm));$('#fsk').addEventListener('change',renderFarm);
 ['#fqmin','#fqmax','#fqty','#fsel'].forEach(s=>makeDD($(s)));
